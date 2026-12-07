@@ -182,7 +182,7 @@ export function Heatmap({ userId }: HeatmapProps = {}) {
                         ref={month.monthIndex === currentMonth ? currentMonthRef : null}
                         className="flex-none"
                     >
-                        <div className="text-center text-xs md:text-sm text-muted-foreground font-medium mb-2 md:mb-3">{month.name}</div>
+                        <div className="text-center aether-label text-zinc-500 mb-2.5 md:mb-3">{month.name}</div>
 
                         {/* Calendar grid with proper alignment */}
                         <div className="grid grid-cols-7 gap-1 md:gap-1.5">
@@ -223,7 +223,7 @@ export function Heatmap({ userId }: HeatmapProps = {}) {
                                         onClick={() => !isExternalUser && setSelectedDate(dateStr)}
                                         className={`w-[28px] h-[28px] md:w-[25px] md:h-[25px] rounded-[5px] md:rounded-[4px] transition-all duration-300 relative group ${
                                             isExternalUser ? 'cursor-default' : 'cursor-pointer hover:scale-110 active:scale-95'
-                                        } ${!style ? 'bg-gradient-to-br from-[#1a1a1a] to-[#0f0f0f] shadow-[inset_0_1px_2px_rgba(0,0,0,0.5)] hover:from-[#2a2a2a] hover:to-[#1a1a1a] hover:shadow-[0_0_15px_rgba(16,185,129,0.4),inset_0_1px_2px_rgba(0,0,0,0.3)]' : ''} ${isToday ? 'z-20 scale-110' : 'hover:z-10'}`}
+                                        } ${!style ? 'bg-[#0e0e11] border border-white/[0.05] shadow-[inset_0_1px_2px_rgba(0,0,0,0.7)] hover:bg-[#19191f] hover:border-white/25' : ''} ${isToday ? 'z-20 scale-110' : 'hover:z-10'}`}
                                         style={boxStyle}
                                         title={`${month.name} ${day}${isToday ? ' (Today)' : ''}`}
                                     >
@@ -240,10 +240,10 @@ export function Heatmap({ userId }: HeatmapProps = {}) {
             </div>
 
             {!isExternalUser && (
-                <div className="flex justify-center">
-                    <Link href="/calendar" className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-card to-card/80 border border-border/60 rounded-lg text-xs md:text-sm text-[#f5f5f5] hover:bg-gradient-to-r hover:from-muted hover:to-muted/80 transition-all duration-500 cursor-pointer shadow-[0_10px_40px_rgba(0,0,0,0.5)] hover:shadow-[0_15px_60px_rgba(16,185,129,0.2)] hover:scale-105 hover:-translate-y-1 backdrop-blur-xl group">
-                        <CalendarIcon className="w-4 h-4 group-hover:text-accent transition-colors duration-300" />
-                        View Full Calendar
+                <div className="flex justify-center pt-1">
+                    <Link href="/calendar" className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full aether-pill text-[10px] font-semibold uppercase tracking-[0.2em] text-zinc-200 hover:text-white group">
+                        <CalendarIcon className="w-3.5 h-3.5 text-zinc-400 group-hover:text-accent transition-colors duration-300" />
+                        <span>View Full Calendar</span>
                     </Link>
                 </div>
             )}

@@ -143,6 +143,10 @@ export default function ImportTimetablePage() {
     const [error, setError] = useState<string | null>(null);
     const [copiedPrompt, setCopiedPrompt] = useState(false);
     const [showPromptHelp, setShowPromptHelp] = useState(false);
+    const [aiProvider, setAiProvider] = useState<'gemini' | 'claude' | 'openai' | 'openrouter'>('gemini');
+    const [customApiKey, setCustomApiKey] = useState("");
+    const [autoFillMode, setAutoFillMode] = useState(false);
+    const [showApiKeyInput, setShowApiKeyInput] = useState(false);
 
     // Parsed data state
     const [parsedData, setParsedData] = useState<ParsedTimetableData | null>(null);
@@ -158,6 +162,67 @@ export default function ImportTimetablePage() {
     const [deletingLogId, setDeletingLogId] = useState<string | null>(null);
 
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    // Load import logs, AI preferences from localStorage
+    useEffect(() => {
+        if (typeof window !== "undefined") {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                if (params.get('tab') === 'history') {
+                    setActiveTab('HISTORY');
+                }
+
+                const storedLogs = localStorage.getItem('gyral_ai_import_logs');
+                if (storedLogs) {
+                    setImportLogs(JSON.parse(storedLogs));
+                }
+
+                const savedProvider = localStorage.getItem('gyral_ai_provider') as any;
+                if (savedProvider) setAiProvider(savedProvider);
+
+                const savedKey = localStorage.getItem('gyral_custom_api_key');
+                if (savedKey) setCustomApiKey(savedKey);
+
+                const savedAutoFill = localStorage.getItem('gyral_auto_fill_mode');
+                if (savedAutoFill) setAutoFillMode(savedAutoFill === 'true');
+
+                const temp = sessionStorage.getItem('gyral_ai_temp_parsed');
+                if (temp) {
+                    const data: ParsedTimetableData = JSON.parse(temp);
+                    setParsedData(data);
+                    setSelectedPacts(new Array(data.pacts.length).fill(true));
+                    setSelectedTasks(new Array(data.tasks.length).fill(true));
+                    setSelectedGoals(new Array(data.goals.length).fill(true));
+                    setIncludeNote(true);
+                    setStep('PREVIEW');
+                    sessionStorage.removeItem('gyral_ai_temp_parsed');
+                }
+            } catch (e) {
+                console.error("[ImportLogs] Failed to parse logs or temp routine:", e);
+            }
+        }
+    }, []);
+
+    const handleProviderChange = (newProvider: 'gemini' | 'claude' | 'openai' | 'openrouter') => {
+        setAiProvider(newProvider);
+        if (typeof window !== "undefined") {
+            localStorage.setItem('gyral_ai_provider', newProvider);
+        }
+    };
+
+    const handleApiKeyChange = (newKey: string) => {
+        setCustomApiKey(newKey);
+        if (typeof window !== "undefined") {
+            localStorage.setItem('gyral_custom_api_key', newKey);
+        }
+    };
+
+    const handleAutoFillToggle = (checked: boolean) => {
+        setAutoFillMode(checked);
+        if (typeof window !== "undefined") {
+            localStorage.setItem('gyral_auto_fill_mode', String(checked));
+        }
+    };
 
     // Preview Edit Handlers
     const handleUpdateTitle = (newTitle: string) => {
@@ -272,37 +337,6 @@ export default function ImportTimetablePage() {
         setSelectedGoals([...selectedGoals, true]);
     };
 
-    // Load import logs from localStorage and check temp parsed routine from bottom sheet
-    useEffect(() => {
-        if (typeof window !== "undefined") {
-            try {
-                const params = new URLSearchParams(window.location.search);
-                if (params.get('tab') === 'history') {
-                    setActiveTab('HISTORY');
-                }
-
-                const stored = localStorage.getItem('gyral_ai_import_logs');
-                if (stored) {
-                    setImportLogs(JSON.parse(stored));
-                }
-
-                const temp = sessionStorage.getItem('gyral_ai_temp_parsed');
-                if (temp) {
-                    const data: ParsedTimetableData = JSON.parse(temp);
-                    setParsedData(data);
-                    setSelectedPacts(new Array(data.pacts.length).fill(true));
-                    setSelectedTasks(new Array(data.tasks.length).fill(true));
-                    setSelectedGoals(new Array(data.goals.length).fill(true));
-                    setIncludeNote(true);
-                    setStep('PREVIEW');
-                    sessionStorage.removeItem('gyral_ai_temp_parsed');
-                }
-            } catch (e) {
-                console.error("[ImportLogs] Failed to parse logs or temp routine:", e);
-            }
-        }
-    }, []);
-
     // Copy Prompt Helper
     const handleCopyPrompt = () => {
         navigator.clipboard.writeText(UNIVERSAL_AI_PROMPT);
@@ -310,7 +344,7 @@ export default function ImportTimetablePage() {
         setTimeout(() => setCopiedPrompt(false), 2500);
     };
 
-    // Handle File / Screenshot / PDF Selection
+    // Handle File Selection
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -341,7 +375,7 @@ export default function ImportTimetablePage() {
         if (fileInputRef.current) fileInputRef.current.value = "";
     };
 
-    // Trigger Gemini API Parser
+    // Trigger Multi-LLM AI Parser
     const handleParse = async () => {
         if (!rawText.trim() && !fileBase64) {
             setError("Please paste routine text, or upload a PDF document or screenshot.");
@@ -358,7 +392,9 @@ export default function ImportTimetablePage() {
                 body: JSON.stringify({
                     text: rawText.trim() || undefined,
                     fileBase64: fileBase64 || undefined,
-                    fileMimeType: fileMimeType || undefined
+                    fileMimeType: fileMimeType || undefined,
+                    provider: aiProvider,
+                    apiKey: customApiKey.trim() || undefined
                 })
             });
 
@@ -374,7 +410,12 @@ export default function ImportTimetablePage() {
             setSelectedTasks(new Array(data.tasks.length).fill(true));
             setSelectedGoals(new Array(data.goals.length).fill(true));
             setIncludeNote(true);
-            setStep('PREVIEW');
+
+            if (autoFillMode) {
+                await executeImportData(data);
+            } else {
+                setStep('PREVIEW');
+            }
         } catch (err: any) {
             console.error("[Parse error]:", err);
             setError(err.message || "An error occurred while analyzing the timetable. Please try again.");
@@ -384,8 +425,9 @@ export default function ImportTimetablePage() {
     };
 
     // Confirm Import into Gyral Context
-    const handleImport = async () => {
-        if (!parsedData) return;
+    const executeImportData = async (targetData?: ParsedTimetableData) => {
+        const dataToImport = targetData || parsedData;
+        if (!dataToImport) return;
 
         setIsLoading(true);
         try {
@@ -396,18 +438,21 @@ export default function ImportTimetablePage() {
 
             // 1. Add selected Pacts (with Sub-Tasks & Date Range Expansion)
             const seenPacts = new Set<string>();
-            parsedData.pacts.forEach((pactObj, idx) => {
-                if (selectedPacts[idx]) {
+            const pactPromises: Promise<void>[] = [];
+            for (let idx = 0; idx < dataToImport.pacts.length; idx++) {
+                const pactObj = dataToImport.pacts[idx];
+                const isSelected = targetData ? true : (selectedPacts[idx] ?? true);
+                if (isSelected) {
                     const pactText = typeof pactObj === 'string' ? pactObj : pactObj.text;
                     const pactSubs = typeof pactObj === 'string' ? [] : pactObj.subTasks || [];
                     const startDateStr = typeof pactObj === 'string' ? undefined : pactObj.startDate;
                     const endDateStr = typeof pactObj === 'string' ? undefined : pactObj.endDate;
 
-                    if (!pactText.trim()) return;
+                    if (!pactText.trim()) continue;
 
                     const cleanPact = pactText.trim();
                     const lower = cleanPact.toLowerCase();
-                    if (seenPacts.has(lower)) return;
+                    if (seenPacts.has(lower)) continue;
                     seenPacts.add(lower);
 
                     importedPactTexts.push(cleanPact);
@@ -421,10 +466,10 @@ export default function ImportTimetablePage() {
                                 let curr = start;
                                 while (!isBefore(end, curr)) {
                                     const dStr = format(curr, 'yyyy-MM-dd');
-                                    addPact(cleanPact, dStr, pactSubs);
+                                    pactPromises.push(addPact(cleanPact, dStr, pactSubs));
                                     curr = addDays(curr, 1);
                                 }
-                                return;
+                                continue;
                             }
                         } catch (e) {
                             console.error("[DateRangeExpand Error]:", e);
@@ -432,17 +477,19 @@ export default function ImportTimetablePage() {
                     }
 
                     if (makePactsRecurring) {
-                        addDailyPact(cleanPact);
+                        pactPromises.push(addDailyPact(cleanPact));
                     }
-                    addPact(cleanPact, todayStr, pactSubs);
+                    pactPromises.push(addPact(cleanPact, todayStr, pactSubs));
                 }
-            });
+            }
+            await Promise.all(pactPromises);
 
             // 2. Add selected Habit Tasks
             const seenTasks = new Set<string>();
             const taskColors = ["#3b82f6", "#10b981", "#8b5cf6", "#ec4899", "#f59e0b"];
-            parsedData.tasks.forEach((taskName, idx) => {
-                if (selectedTasks[idx] && taskName.trim()) {
+            dataToImport.tasks.forEach((taskName, idx) => {
+                const isSelected = targetData ? true : (selectedTasks[idx] ?? true);
+                if (isSelected && taskName.trim()) {
                     const cleanTask = taskName.trim();
                     const lower = cleanTask.toLowerCase();
                     if (seenTasks.has(lower)) return;
@@ -456,8 +503,9 @@ export default function ImportTimetablePage() {
 
             // 3. Add selected Goals
             const seenGoals = new Set<string>();
-            parsedData.goals.forEach((goalText, idx) => {
-                if (selectedGoals[idx] && goalText.trim()) {
+            dataToImport.goals.forEach((goalText, idx) => {
+                const isSelected = targetData ? true : (selectedGoals[idx] ?? true);
+                if (isSelected && goalText.trim()) {
                     const cleanGoal = goalText.trim();
                     const lower = cleanGoal.toLowerCase();
                     if (seenGoals.has(lower)) return;
@@ -467,7 +515,7 @@ export default function ImportTimetablePage() {
                     addLifeEvent({
                         event_date: todayStr,
                         title: cleanGoal,
-                        description: `Extracted from AI Routine: ${parsedData.title} (${parsedData.duration || 'Progressive'})`,
+                        description: `Extracted from AI Routine: ${dataToImport.title} (${dataToImport.duration || 'Progressive'})`,
                         type: 'GOAL'
                     });
                 }
@@ -475,10 +523,10 @@ export default function ImportTimetablePage() {
 
             // 4. Save formatted Markdown timetable note
             let createdNoteId: string | undefined;
-            if (includeNote && parsedData.fullTimetableNote) {
-                const noteContent = `<!-- GYRAL_AI_IMPORT:${importId} -->\n` + parsedData.fullTimetableNote;
+            if (includeNote && dataToImport.fullTimetableNote) {
+                const noteContent = `<!-- GYRAL_AI_IMPORT:${importId} -->\n` + dataToImport.fullTimetableNote;
                 const newNote = await addNote(
-                    parsedData.title || "AI Timetable & Routine",
+                    dataToImport.title || "AI Timetable & Routine",
                     noteContent
                 );
                 if (newNote && newNote.id) {
@@ -489,8 +537,8 @@ export default function ImportTimetablePage() {
             // 5. Save log to localStorage
             const newLog: ImportLog = {
                 id: importId,
-                title: parsedData.title || "AI Timetable & Routine",
-                duration: parsedData.duration,
+                title: dataToImport.title || "AI Timetable & Routine",
+                duration: dataToImport.duration,
                 importedAt: new Date().toISOString(),
                 noteId: createdNoteId,
                 pactTexts: importedPactTexts,
@@ -512,6 +560,8 @@ export default function ImportTimetablePage() {
             setIsLoading(false);
         }
     };
+
+    const handleImport = () => executeImportData();
 
     // Purge / Delete an Import Log Completely
     const handleDeleteImportLog = async (log: ImportLog) => {
@@ -757,6 +807,102 @@ export default function ImportTimetablePage() {
                                         <pre className="text-xs text-zinc-200 font-mono whitespace-pre-wrap leading-relaxed">
                                             {UNIVERSAL_AI_PROMPT}
                                         </pre>
+                                    </div>
+                                </div>
+
+                                {/* AI Intelligence Model & Direct API Connection Card */}
+                                <div className="bg-white/[0.06] border border-white/30 rounded-[32px] p-6 space-y-4 backdrop-blur-3xl shadow-[0_15px_50px_rgba(0,0,0,0.5),inset_0_1px_2.5px_rgba(255,255,255,0.5)]">
+                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                        <div>
+                                            <h3 className="text-sm font-bold text-white tracking-wide flex items-center gap-2">
+                                                <Sparkles className="w-4 h-4 text-rose-400" />
+                                                Select AI Intelligence Model
+                                            </h3>
+                                            <p className="text-xs text-zinc-300">
+                                                Connect your app to Claude, ChatGPT, Gemini, or OpenRouter for direct auto-filling.
+                                            </p>
+                                        </div>
+
+                                        {/* Auto-Fill Toggle */}
+                                        <label className="flex items-center gap-2 bg-rose-500/15 border border-rose-500/30 px-3.5 py-1.5 rounded-full cursor-pointer hover:bg-rose-500/25 transition-all shrink-0">
+                                            <input
+                                                type="checkbox"
+                                                checked={autoFillMode}
+                                                onChange={(e) => handleAutoFillToggle(e.target.checked)}
+                                                className="accent-rose-500 w-3.5 h-3.5 rounded"
+                                            />
+                                            <span className="text-xs font-bold text-rose-200">⚡ Auto-Fill & Install Immediately</span>
+                                        </label>
+                                    </div>
+
+                                    {/* Model Provider Buttons */}
+                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+                                        <button
+                                            type="button"
+                                            onClick={() => handleProviderChange('gemini')}
+                                            className={`p-3 rounded-2xl border text-xs font-bold flex flex-col items-center gap-1.5 transition-all ${aiProvider === 'gemini' ? 'bg-white text-black border-white shadow-lg scale-[1.02]' : 'bg-black/40 text-zinc-300 border-white/15 hover:border-white/40'}`}
+                                        >
+                                            <span className="text-base">⚡</span>
+                                            <span>Gemini 3.6 Flash</span>
+                                            <span className="text-[9px] opacity-70 font-mono">Built-in (Default)</span>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => handleProviderChange('claude')}
+                                            className={`p-3 rounded-2xl border text-xs font-bold flex flex-col items-center gap-1.5 transition-all ${aiProvider === 'claude' ? 'bg-amber-400 text-black border-amber-300 shadow-lg scale-[1.02]' : 'bg-black/40 text-zinc-300 border-white/15 hover:border-white/40'}`}
+                                        >
+                                            <span className="text-base">🧠</span>
+                                            <span>Anthropic Claude</span>
+                                            <span className="text-[9px] opacity-70 font-mono">Claude 3.5 Sonnet</span>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => handleProviderChange('openai')}
+                                            className={`p-3 rounded-2xl border text-xs font-bold flex flex-col items-center gap-1.5 transition-all ${aiProvider === 'openai' ? 'bg-emerald-400 text-black border-emerald-300 shadow-lg scale-[1.02]' : 'bg-black/40 text-zinc-300 border-white/15 hover:border-white/40'}`}
+                                        >
+                                            <span className="text-base">🤖</span>
+                                            <span>OpenAI ChatGPT</span>
+                                            <span className="text-[9px] opacity-70 font-mono">GPT-4o / GPT-4o-mini</span>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => handleProviderChange('openrouter')}
+                                            className={`p-3 rounded-2xl border text-xs font-bold flex flex-col items-center gap-1.5 transition-all ${aiProvider === 'openrouter' ? 'bg-purple-500 text-white border-purple-400 shadow-lg scale-[1.02]' : 'bg-black/40 text-zinc-300 border-white/15 hover:border-white/40'}`}
+                                        >
+                                            <span className="text-base">🌐</span>
+                                            <span>OpenRouter</span>
+                                            <span className="text-[9px] opacity-70 font-mono">All AI Models</span>
+                                        </button>
+                                    </div>
+
+                                    {/* Custom API Key Collapsible Bar */}
+                                    <div className="pt-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowApiKeyInput(!showApiKeyInput)}
+                                            className="text-[11px] text-rose-300 hover:text-white font-mono underline flex items-center gap-1"
+                                        >
+                                            {showApiKeyInput ? "▲ Hide API Key Settings" : "🔑 Add Custom API Key for " + aiProvider.toUpperCase() + " (Optional)"}
+                                        </button>
+
+                                        {showApiKeyInput && (
+                                            <div className="mt-2 p-3.5 rounded-2xl bg-black/60 border border-white/20 space-y-2 backdrop-blur-xl">
+                                                <div className="flex items-center justify-between text-xs">
+                                                    <span className="font-semibold text-white">Custom API Key ({aiProvider.toUpperCase()}):</span>
+                                                    <span className="text-[10px] text-zinc-400">Saved securely in browser local storage</span>
+                                                </div>
+                                                <input
+                                                    type="password"
+                                                    value={customApiKey}
+                                                    onChange={(e) => handleApiKeyChange(e.target.value)}
+                                                    placeholder={`Enter your ${aiProvider === 'claude' ? 'sk-ant-...' : aiProvider === 'openai' ? 'sk-...' : 'API Key'}...`}
+                                                    className="w-full bg-black/80 border border-white/20 rounded-xl px-3 py-2 text-xs text-white font-mono placeholder-zinc-500 focus:outline-none focus:border-rose-400"
+                                                />
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
 

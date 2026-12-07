@@ -1,13 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { GoogleGenerativeAI } from '@google/generative-ai';
 import { checkRateLimit } from '@/lib/rate-limiter';
 import { createClient } from '@/utils/supabase/server';
-
-import { generateContentWithFallback } from '@/lib/gemini';
-
-const genAI = process.env.GEMINI_API_KEY
-    ? new GoogleGenerativeAI(process.env.GEMINI_API_KEY)
-    : null;
+import { parseTimetableWithLLM } from '@/lib/ai-provider';
 
 function formatCompactDuration(rawDuration?: string): string {
     if (!rawDuration) return "Progressive";
@@ -51,7 +45,7 @@ const MONTH_MAP: { [key: string]: number } = {
     sep: 8, sept: 8, september: 8, oct: 9, october: 9, nov: 10, november: 10, dec: 11, december: 11
 };
 
-export function extractDateRangeFromText(text: string, currentYear: number = new Date().getFullYear()): { startDate?: string; endDate?: string } | null {
+function extractDateRangeFromText(text: string, currentYear: number = new Date().getFullYear()): { startDate?: string; endDate?: string } | null {
     if (!text || typeof text !== 'string') return null;
 
     // Pattern 1: "12 Sept to 25 Sept", "12 September - 25 October"
@@ -102,6 +96,34 @@ export function extractDateRangeFromText(text: string, currentYear: number = new
             const endDate = `${currentYear}-${String(m + 1).padStart(2, '0')}-${String(d2).padStart(2, '0')}`;
             return { startDate, endDate };
         }
+    }
+
+    // Pattern 5: Single Date "21 Sep — Mon", "21 Sept", "21 September", "21st September"
+    const matchE = text.match(/(\d{1,2})(?:st|nd|rd|th)?\s*([a-z]{3,9})\.?(?:\s*—\s*[a-z]{3,9}|\s*,?\s*\d{4})?/i);
+    if (matchE) {
+        const d = parseInt(matchE[1], 10);
+        const m = MONTH_MAP[matchE[2].toLowerCase().replace(/\.$/, '')];
+        if (m !== undefined) {
+            const dateStr = `${currentYear}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            return { startDate: dateStr, endDate: dateStr };
+        }
+    }
+
+    // Pattern 6: Single Date "Sept 21", "September 21st"
+    const matchF = text.match(/([a-z]{3,9})\.?\s*(\d{1,2})(?:st|nd|rd|th)?(?:\s*,?\s*\d{4})?/i);
+    if (matchF) {
+        const m = MONTH_MAP[matchF[1].toLowerCase().replace(/\.$/, '')];
+        const d = parseInt(matchF[2], 10);
+        if (m !== undefined) {
+            const dateStr = `${currentYear}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            return { startDate: dateStr, endDate: dateStr };
+        }
+    }
+
+    // Pattern 7: Single ISO date "2026-09-21"
+    const matchG = text.match(/(\d{4}-\d{2}-\d{2})/);
+    if (matchG) {
+        return { startDate: matchG[1], endDate: matchG[1] };
     }
 
     return null;
@@ -527,12 +549,8 @@ export async function POST(req: NextRequest) {
             );
         }
 
-        if (!genAI) {
-            return NextResponse.json({ error: 'GEMINI_API_KEY is missing on server.' }, { status: 500 });
-        }
-
         const body = await req.json();
-        const { text, imageBase64, fileBase64, fileMimeType } = body;
+        const { text, imageBase64, fileBase64, fileMimeType, provider, apiKey, model } = body;
 
         const rawFile = fileBase64 || imageBase64;
 
@@ -540,41 +558,17 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: 'Provide text, PDF document, or routine image file.' }, { status: 400 });
         }
 
-        let contents;
-        if (rawFile) {
-            const base64Data = rawFile.replace(/^data:[^;]+;base64,/, '');
-            const mimeType = fileMimeType || rawFile.match(/^data:([^;]+);base64,/)?.[1] || 'image/png';
-
-            const filePart = {
-                inlineData: {
-                    data: base64Data,
-                    mimeType: mimeType
-                }
-            };
-
-            const isPdf = mimeType === 'application/pdf';
-            const userPrompt = text
-                ? `Extract ONLY what is literally written in this ${isPdf ? 'PDF document' : 'image'}. Follow all rules strictly: preserve all quantities (500ml, 50 jumping jacks, 3 eggs, 15 pages, etc.), use section headings as pact names with their sub-items as subTasks, return empty arrays for tasks and goals if not present in the document, never hallucinate pacts not shown. Additional context:\n${sanitizeLargeInput(text, 200000)}`
-                : `Extract ONLY what is literally written in this ${isPdf ? 'PDF document' : 'image'}. Follow all rules strictly: preserve all quantities (500ml, 50 jumping jacks, 3 eggs, 15 pages, etc.), use section headings as pact names with their sub-items as subTasks, return empty arrays for tasks and goals if not present in the document, never hallucinate pacts not shown.`;
-            contents = [SYSTEM_INSTRUCTION, userPrompt, filePart];
-        } else {
-            const sanitizedText = sanitizeLargeInput(text, 200000);
-            contents = [
-                SYSTEM_INSTRUCTION,
-                `Extract ONLY what is literally written in the user's routine/plan below. Follow all rules strictly: preserve all quantities (500ml, 50 jumping jacks, etc.), use section headings as pact names, return empty arrays for tasks/goals if not present, never hallucinate.\n\n---\n${sanitizedText}\n---`
-            ];
-        }
-
         let parsedData: any = null;
         try {
-            const { result } = await generateContentWithFallback(genAI, contents, {
-                generationConfig: {
-                    responseMimeType: "application/json",
-                    maxOutputTokens: 8192,
-                }
+            const responseText = await parseTimetableWithLLM({
+                provider: provider || 'gemini',
+                apiKey: apiKey || undefined,
+                model: model || undefined,
+                text: text ? sanitizeLargeInput(text, 200000) : undefined,
+                fileBase64: rawFile || undefined,
+                fileMimeType: fileMimeType || undefined
             });
 
-            const responseText = result.response.text();
             parsedData = tryParseOrRepairJson(responseText);
 
             if (!parsedData || !Array.isArray(parsedData.pacts)) {
@@ -600,8 +594,11 @@ export async function POST(req: NextRequest) {
                     const rawLine = rawLines[i];
                     const indented = rawLine.startsWith('  ') || rawLine.startsWith('\t');
 
-                    // Step 1: Strip bullet markers
-                    let clean = rawLine.replace(/^[\s]*[*\-•\d.)+]+\s*/, '').trim();
+                    // Step 1: Strip bullet markers ONLY (*, -, •) and list prefixes (1. , 2) ) — NOT leading quantities
+                    let clean = rawLine
+                        .replace(/^[\s]*[*\-•]\s+/, '')       // bullet symbols
+                        .replace(/^\s*(\d{1,3})[.)]\s+/, '')   // "1. " or "2) " list prefixes
+                        .trim();
 
                     // Step 2: Strip boolean noise
                     clean = stripBooleanNoise(clean);

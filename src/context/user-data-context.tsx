@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, ReactNode, useMemo } from 'react';
+import React, { createContext, useContext, useEffect, useState, ReactNode, useMemo, useRef } from 'react';
 import { useToday } from '@/hooks/use-today';
 import { createClient } from '@/utils/supabase/client';
 
@@ -271,10 +271,10 @@ interface UserDataContextType {
 
     // Pacts
     pacts: PactsMap;
-    addPact: (text: string, date: string, subTasks?: string[]) => void;
-    togglePact: (id: string, date: string) => void;
-    deletePact: (id: string, date: string) => void;
-    shiftPact: (id: string, currentDate: string) => void;
+    addPact: (text: string, date: string, subTasks?: string[]) => Promise<void>;
+    togglePact: (id: string, date: string) => Promise<void>;
+    deletePact: (id: string, date: string) => Promise<void>;
+    shiftPact: (id: string, currentDate: string) => Promise<void>;
     updatePactText: (id: string, date: string, newText: string) => Promise<void>;
     addPactSubTask: (pactId: string, date: string, text: string) => Promise<void>;
     togglePactSubTask: (pactId: string, date: string, subTaskId: string) => Promise<void>;
@@ -384,6 +384,168 @@ interface UserDataContextType {
 
 const UserDataContext = createContext<UserDataContextType | undefined>(undefined);
 
+type PendingPactEntry = { pact: Pact; date: string };
+
+function isMissingColumnError(error: unknown): boolean {
+    if (!error || typeof error !== 'object') return false;
+    const err = error as { code?: string; message?: string; details?: string; hint?: string };
+    const combined = `${err.code || ''} ${err.message || ''} ${err.details || ''} ${err.hint || ''}`.toLowerCase();
+    return (
+        err.code === 'PGRST204' ||
+        err.code === '42703' ||
+        combined.includes('schema cache') ||
+        combined.includes('does not exist') ||
+        combined.includes('could not find')
+    );
+}
+
+function readJsonStorage<T>(key: string, fallback: T): T {
+    if (typeof window === 'undefined') return fallback;
+    try {
+        const raw = localStorage.getItem(key);
+        return raw ? (JSON.parse(raw) as T) : fallback;
+    } catch {
+        return fallback;
+    }
+}
+
+function writeJsonStorage(key: string, value: unknown) {
+    if (typeof window === 'undefined') return;
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+    } catch (e) {
+        console.error(`Failed saving ${key}:`, e);
+    }
+}
+
+function getLocalSubTasksMap(userId: string): { [pactId: string]: PactSubTask[] } {
+    return readJsonStorage<{ [pactId: string]: PactSubTask[] }>(`diogenes-pact-subtasks-${userId}`, {});
+}
+
+function saveLocalSubTasks(userId: string, pactId: string, subTasks: PactSubTask[]) {
+    const map = getLocalSubTasksMap(userId);
+    map[pactId] = subTasks;
+    writeJsonStorage(`diogenes-pact-subtasks-${userId}`, map);
+}
+
+function removeLocalSubTasks(userId: string, pactId: string) {
+    const map = getLocalSubTasksMap(userId);
+    if (pactId in map) {
+        delete map[pactId];
+        writeJsonStorage(`diogenes-pact-subtasks-${userId}`, map);
+    }
+}
+
+function getPendingPacts(userId: string): PendingPactEntry[] {
+    return readJsonStorage<PendingPactEntry[]>(`diogenes-pending-pacts-${userId}`, []);
+}
+
+function addPendingPact(userId: string, entry: PendingPactEntry) {
+    const list = getPendingPacts(userId).filter(item => item.pact.id !== entry.pact.id);
+    list.push(entry);
+    writeJsonStorage(`diogenes-pending-pacts-${userId}`, list);
+}
+
+function removePendingPact(userId: string, pactId: string) {
+    const list = getPendingPacts(userId);
+    const filtered = list.filter(item => item.pact.id !== pactId);
+    if (filtered.length !== list.length) {
+        writeJsonStorage(`diogenes-pending-pacts-${userId}`, filtered);
+    }
+}
+
+function getPendingDeletePacts(userId: string): string[] {
+    return readJsonStorage<string[]>(`diogenes-pending-delete-pacts-${userId}`, []);
+}
+
+function addPendingDeletePact(userId: string, pactId: string) {
+    const list = getPendingDeletePacts(userId);
+    if (!list.includes(pactId)) {
+        list.push(pactId);
+        writeJsonStorage(`diogenes-pending-delete-pacts-${userId}`, list);
+    }
+}
+
+function removePendingDeletePact(userId: string, pactId: string) {
+    const list = getPendingDeletePacts(userId);
+    const filtered = list.filter(id => id !== pactId);
+    if (filtered.length !== list.length) {
+        writeJsonStorage(`diogenes-pending-delete-pacts-${userId}`, filtered);
+    }
+}
+
+async function insertPactToSupabase(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    supabaseClient: any,
+    userId: string,
+    pact: Pact,
+    date: string
+) {
+    const baseRow = {
+        id: pact.id,
+        user_id: userId,
+        text: pact.text,
+        date,
+        is_completed: pact.isCompleted,
+    };
+    const withCreatedAt = {
+        ...baseRow,
+        created_at: pact.createdAt || new Date().toISOString(),
+    };
+    const fullRow = {
+        ...withCreatedAt,
+        sub_tasks: pact.subTasks || [],
+    };
+
+    const first = await supabaseClient.from('pacts').insert(fullRow);
+    if (!first.error) return first;
+
+    if (isMissingColumnError(first.error)) {
+        console.warn('[Pacts] Missing optional column (likely sub_tasks), retrying insert without sub_tasks...');
+        const second = await supabaseClient.from('pacts').insert(withCreatedAt);
+        if (!second.error) return second;
+
+        if (isMissingColumnError(second.error)) {
+            return await supabaseClient.from('pacts').insert(baseRow);
+        }
+        return second;
+    }
+
+    return first;
+}
+
+async function updatePactInSupabase(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    supabaseClient: any,
+    pactId: string,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    updates: { [key: string]: any }
+) {
+    const first = await supabaseClient.from('pacts').update(updates).eq('id', pactId);
+    if (!first.error) return first;
+
+    if (isMissingColumnError(first.error)) {
+        const reduced = { ...updates };
+        delete reduced.sub_tasks;
+        if (Object.keys(reduced).length === 0) {
+            return { data: null, error: null };
+        }
+        const second = await supabaseClient.from('pacts').update(reduced).eq('id', pactId);
+        if (!second.error) return second;
+
+        if (isMissingColumnError(second.error)) {
+            delete reduced.shifted_count;
+            if (Object.keys(reduced).length === 0) {
+                return { data: null, error: null };
+            }
+            return await supabaseClient.from('pacts').update(reduced).eq('id', pactId);
+        }
+        return second;
+    }
+
+    return first;
+}
+
 export function UserDataProvider({ children }: { children: React.ReactNode }) {
     const todayStr = useToday();
     // --- STATE ---
@@ -393,6 +555,8 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
     const [tasks, setTasks] = useState<Task[]>([]);
     const [records, setRecords] = useState<RecordsMap>({});
     const [pacts, setPacts] = useState<PactsMap>({});
+    const pactsRef = useRef<PactsMap>({});
+    const activeUserIdRef = useRef<string | undefined>(undefined);
     const [dailyPacts, setDailyPacts] = useState<DailyPact[]>([]);
     const [notes, setNotes] = useState<Note[]>([]);
     const [birthDate, setBirthDate] = useState<string | null>(null);
@@ -454,6 +618,7 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
     const resetStates = () => {
         setTasks([]);
         setRecords({});
+        pactsRef.current = {};
         setPacts({});
         setDailyPacts([]);
         setNotes([]);
@@ -498,7 +663,11 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
 
             if (savedTasks) try { setTasks(JSON.parse(savedTasks)); } catch (e) { console.error(e); }
             if (savedRecords) try { setRecords(JSON.parse(savedRecords)); } catch (e) { console.error(e); }
-            if (savedPacts) try { setPacts(JSON.parse(savedPacts)); } catch (e) { console.error(e); }
+            if (savedPacts) try {
+                const parsedPacts = JSON.parse(savedPacts);
+                pactsRef.current = parsedPacts;
+                setPacts(parsedPacts);
+            } catch (e) { console.error(e); }
             if (savedNotes) try { setNotes(JSON.parse(savedNotes)); } catch (e) { console.error(e); }
             if (savedBirthDate) setBirthDate(savedBirthDate);
             if (savedShowStats) try { setShowStatsCard(JSON.parse(savedShowStats)); } catch (e) { console.error(e); }
@@ -576,24 +745,6 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
                     setRecords(newRecords);
                 }
 
-                const dbPacts = pactsRes.data;
-                if (pactsRes.error) console.error("Error loading pacts:", pactsRes.error);
-                const newPacts: PactsMap = {};
-                if (dbPacts) {
-                    dbPacts.forEach(p => {
-                        const d = p.date;
-                        if (!newPacts[d]) newPacts[d] = [];
-                        newPacts[d].push({
-                            id: p.id,
-                            text: p.text,
-                            isCompleted: p.is_completed,
-                            shiftedCount: p.shifted_count,
-                            createdAt: p.created_at,
-                            subTasks: p.sub_tasks || []
-                        });
-                    });
-                }
-
                 const dbDailyPacts = dailyPactsRes.data;
                 if (dailyPactsRes.error) console.error("Error loading daily pacts:", dailyPactsRes.error);
                 let loadedDailyPacts: DailyPact[] = [];
@@ -606,29 +757,89 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
                     setDailyPacts(loadedDailyPacts);
                 }
 
-                // Auto-inject daily pacts if today has none
-                if (!newPacts[todayStr] && loadedDailyPacts.length > 0) {
-                    const autoPacts = loadedDailyPacts.map(dp => ({
-                        id: crypto.randomUUID(),
-                        text: dp.text,
-                        isCompleted: false
-                    }));
-                    newPacts[todayStr] = autoPacts;
-                    
-                    // Async insert to DB
-                    const inserts = autoPacts.map(p => ({
-                        id: p.id,
-                        user_id: currentUser.id,
-                        text: p.text,
-                        date: todayStr,
-                        is_completed: false
-                    }));
-                    supabase.from('pacts').insert(inserts).then(({ error }) => {
-                        if (error) console.error("Failed auto-injecting daily pacts:", error);
-                    });
-                }
+                const dbPacts = pactsRes.data;
+                if (pactsRes.error) {
+                    console.error("Error loading pacts, keeping local cache:", pactsRes.error);
+                } else if (dbPacts) {
+                    const uid = currentUser.id;
+                    const localSubTasksMap = getLocalSubTasksMap(uid);
+                    const pendingDeletes = new Set(getPendingDeletePacts(uid));
+                    const pendingPacts = getPendingPacts(uid);
 
-                setPacts(newPacts);
+                    if (pendingDeletes.size > 0) {
+                        for (const delId of pendingDeletes) {
+                            supabase.from('pacts').delete().eq('id', delId).then(({ error }) => {
+                                if (!error) removePendingDeletePact(uid, delId);
+                            });
+                        }
+                    }
+
+                    const newPacts: PactsMap = {};
+                    const dbPactIds = new Set<string>();
+                    dbPacts.forEach(p => {
+                        if (pendingDeletes.has(p.id)) return;
+                        dbPactIds.add(p.id);
+                        const d = p.date;
+                        if (!newPacts[d]) newPacts[d] = [];
+                        const resolvedSubTasks: PactSubTask[] = Array.isArray(p.sub_tasks)
+                            ? (p.sub_tasks.length > 0 ? p.sub_tasks : (localSubTasksMap[p.id] || []))
+                            : (localSubTasksMap[p.id] || []);
+                        newPacts[d].push({
+                            id: p.id,
+                            text: p.text,
+                            isCompleted: p.is_completed,
+                            shiftedCount: p.shifted_count,
+                            createdAt: p.created_at,
+                            subTasks: resolvedSubTasks
+                        });
+                    });
+
+                    // Merge and retry any locally created pacts that haven't landed in DB yet
+                    for (const pending of pendingPacts) {
+                        if (pendingDeletes.has(pending.pact.id) || dbPactIds.has(pending.pact.id)) {
+                            removePendingPact(uid, pending.pact.id);
+                            continue;
+                        }
+                        const dayList = newPacts[pending.date] || [];
+                        const existsByText = dayList.some(
+                            p => p.text.trim().toLowerCase() === pending.pact.text.trim().toLowerCase()
+                        );
+                        if (!existsByText) {
+                            if (!newPacts[pending.date]) newPacts[pending.date] = [];
+                            newPacts[pending.date].push(pending.pact);
+                            insertPactToSupabase(supabase, uid, pending.pact, pending.date).then(({ error }) => {
+                                if (!error) removePendingPact(uid, pending.pact.id);
+                            });
+                        } else {
+                            removePendingPact(uid, pending.pact.id);
+                        }
+                    }
+
+                    // Auto-inject daily pacts if today has none
+                    if (!newPacts[todayStr] && loadedDailyPacts.length > 0) {
+                        const autoPacts = loadedDailyPacts.map(dp => ({
+                            id: crypto.randomUUID(),
+                            text: dp.text,
+                            isCompleted: false
+                        }));
+                        newPacts[todayStr] = autoPacts;
+
+                        // Async insert to DB
+                        const inserts = autoPacts.map(p => ({
+                            id: p.id,
+                            user_id: currentUser.id,
+                            text: p.text,
+                            date: todayStr,
+                            is_completed: false
+                        }));
+                        supabase.from('pacts').insert(inserts).then(({ error }) => {
+                            if (error) console.error("Failed auto-injecting daily pacts:", error);
+                        });
+                    }
+
+                    pactsRef.current = newPacts;
+                    setPacts(newPacts);
+                }
 
                 const dbNotes = notesRes.data;
                 if (notesRes.error) console.error("Error loading notes:", notesRes.error);
@@ -827,7 +1038,11 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
 
             if (savedTasks) try { setTasks(JSON.parse(savedTasks)); } catch (e) { console.error(e); }
             if (savedRecords) try { setRecords(JSON.parse(savedRecords)); } catch (e) { console.error(e); }
-            if (savedPacts) try { setPacts(JSON.parse(savedPacts)); } catch (e) { console.error(e); }
+            if (savedPacts) try {
+                const parsedPacts = JSON.parse(savedPacts);
+                pactsRef.current = parsedPacts;
+                setPacts(parsedPacts);
+            } catch (e) { console.error(e); }
             if (savedNotes) try { setNotes(JSON.parse(savedNotes)); } catch (e) { console.error(e); }
             if (savedBirthDate) setBirthDate(savedBirthDate);
             const savedShowStats = localStorage.getItem('diogenes-show-stats');
@@ -871,17 +1086,55 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
 
     useEffect(() => {
         let active = true;
+        let initialHandled = false;
 
-        supabase.auth.getUser().then(({ data: { user: initialUser } }) => {
-            if (active) {
-                setUser(initialUser);
-                loadData(initialUser);
+        const initAuthAndLoad = async () => {
+            let resolvedUser: User | null = null;
+            try {
+                const { data: { user: initialUser }, error } = await supabase.auth.getUser();
+                if (initialUser) {
+                    resolvedUser = initialUser;
+                } else if (error) {
+                    // Offline or transient network error: fall back to cached local session
+                    const { data: { session } } = await supabase.auth.getSession();
+                    resolvedUser = session?.user ?? null;
+                }
+            } catch {
+                const { data: { session } } = await supabase.auth.getSession();
+                resolvedUser = session?.user ?? null;
             }
-        });
+
+            if (!active) return;
+            initialHandled = true;
+            activeUserIdRef.current = resolvedUser?.id || 'guest';
+            setUser(resolvedUser);
+            await loadData(resolvedUser);
+        };
+
+        initAuthAndLoad();
 
         const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-            if (active) {
-                const currentUser = session?.user ?? null;
+            if (!active) return;
+            if (event === 'INITIAL_SESSION' && !initialHandled) return;
+
+            const currentUser = session?.user ?? null;
+            const nextId = currentUser?.id || 'guest';
+
+            if (event === 'TOKEN_REFRESHED' && activeUserIdRef.current === nextId) {
+                setUser(currentUser);
+                return;
+            }
+
+            if (event === 'SIGNED_OUT') {
+                activeUserIdRef.current = 'guest';
+                setUser(null);
+                resetStates();
+                loadData(null);
+                return;
+            }
+
+            if (activeUserIdRef.current !== nextId || event === 'SIGNED_IN') {
+                activeUserIdRef.current = nextId;
                 setUser(currentUser);
                 if (currentUser) {
                     loadData(currentUser);
@@ -901,33 +1154,33 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
 
     // Automatically inject daily pacts on midnight rollover
     useEffect(() => {
-        if (!user || dailyPacts.length === 0) return;
-        
-        setPacts(prev => {
-            if (prev[todayStr]) return prev; // Already has pacts
+        if (!isLoaded || !user || dailyPacts.length === 0) return;
+        if (pactsRef.current[todayStr]) return;
 
-            const autoPacts = dailyPacts.map(dp => ({
-                id: crypto.randomUUID(),
-                text: dp.text,
-                isCompleted: false
-            }));
+        const autoPacts: Pact[] = dailyPacts.map(dp => ({
+            id: crypto.randomUUID(),
+            text: dp.text,
+            isCompleted: false
+        }));
 
-            // Async insert to DB
-            const inserts = autoPacts.map(p => ({
-                id: p.id,
-                user_id: user.id,
-                text: p.text,
-                date: todayStr,
-                is_completed: false
-            }));
-            
-            supabase.from('pacts').insert(inserts).then(({ error }) => {
-                if (error) console.error("Failed auto-injecting daily pacts at midnight:", error);
-            });
+        const nextPacts = { ...pactsRef.current, [todayStr]: autoPacts };
+        pactsRef.current = nextPacts;
+        setPacts(nextPacts);
 
-            return { ...prev, [todayStr]: autoPacts };
+        // Async insert to DB
+        const inserts = autoPacts.map(p => ({
+            id: p.id,
+            user_id: user.id,
+            text: p.text,
+            date: todayStr,
+            is_completed: false
+        }));
+
+        supabase.from('pacts').insert(inserts).then(({ error }) => {
+            if (error) console.error("Failed auto-injecting daily pacts at midnight:", error);
         });
-    }, [todayStr, user, dailyPacts]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [todayStr, user, dailyPacts, isLoaded]);
 
     // --- LOCAL STORAGE BACKUP ---
     useEffect(() => {
@@ -1590,11 +1843,20 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
 
     const getRecordsForDate = (date: string) => records[date] || [];
 
+    const commitPacts = (nextPacts: PactsMap) => {
+        pactsRef.current = nextPacts;
+        setPacts(nextPacts);
+        if (typeof window !== 'undefined') {
+            const suffix = user ? `-${user.id}` : '';
+            writeJsonStorage(`diogenes-pacts${suffix}`, nextPacts);
+        }
+    };
+
     const addPact = async (text: string, date: string, subTasks?: string[]) => {
         const cleanText = text.trim();
         if (!cleanText) return;
 
-        const currentDayPacts = pacts[date] || [];
+        const currentDayPacts = pactsRef.current[date] || [];
         if (currentDayPacts.some(p => p.text.trim().toLowerCase() === cleanText.toLowerCase())) {
             return;
         }
@@ -1612,100 +1874,98 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
             subTasks: formattedSubTasks
         };
 
-        setPacts(prev => {
-            const dayPacts = prev[date] || [];
-            if (dayPacts.some(p => p.text.trim().toLowerCase() === cleanText.toLowerCase())) return prev;
-            return { ...prev, [date]: [...dayPacts, newPact] };
-        });
+        const nextPacts: PactsMap = {
+            ...pactsRef.current,
+            [date]: [...currentDayPacts, newPact]
+        };
+        commitPacts(nextPacts);
 
         if (user) {
-            await supabase.from('pacts').insert({
-                id: newPact.id,
-                user_id: user.id,
-                text: cleanText,
-                date,
-                is_completed: false,
-                created_at: createdAt,
-                sub_tasks: formattedSubTasks
-            });
+            if (formattedSubTasks.length > 0) {
+                saveLocalSubTasks(user.id, newPact.id, formattedSubTasks);
+            }
+            addPendingPact(user.id, { pact: newPact, date });
+            const { error } = await insertPactToSupabase(supabase, user.id, newPact, date);
+            if (!error) {
+                removePendingPact(user.id, newPact.id);
+            } else {
+                console.error("Error inserting pact to Supabase (kept in local pending queue):", error);
+            }
         }
     };
 
     const togglePact = async (id: string, date: string) => {
-        let newState = false;
-        setPacts(prev => {
-            const dayPacts = prev[date] || [];
-            const updated = dayPacts.map(p => {
-                if (p.id === id) {
-                    newState = !p.isCompleted;
-                    return { ...p, isCompleted: newState };
-                }
-                return p;
-            });
-            return { ...prev, [date]: updated };
-        });
-        if (user) await supabase.from('pacts').update({ is_completed: newState }).eq('id', id);
+        const dayPacts = pactsRef.current[date] || [];
+        const target = dayPacts.find(p => p.id === id);
+        if (!target) return;
+
+        const newState = !target.isCompleted;
+        const updated = dayPacts.map(p => (p.id === id ? { ...p, isCompleted: newState } : p));
+        commitPacts({ ...pactsRef.current, [date]: updated });
+
         updateNoxBalance(newState ? 2 : -2);
+
+        if (user) {
+            const { error } = await updatePactInSupabase(supabase, id, { is_completed: newState });
+            if (error) console.error("Error toggling pact in Supabase:", error);
+        }
     };
 
     const deletePact = async (id: string, date: string) => {
-        const pactToDelete = pacts[date]?.find(p => p.id === id);
+        const dayPacts = pactsRef.current[date] || [];
+        const pactToDelete = dayPacts.find(p => p.id === id);
         if (pactToDelete?.isCompleted) {
             updateNoxBalance(-2);
         }
-        setPacts(prev => {
-            const dayPacts = prev[date] || [];
-            return { ...prev, [date]: dayPacts.filter(p => p.id !== id) };
-        });
-        if (user) await supabase.from('pacts').delete().eq('id', id);
+
+        commitPacts({ ...pactsRef.current, [date]: dayPacts.filter(p => p.id !== id) });
+
+        if (user) {
+            removePendingPact(user.id, id);
+            removeLocalSubTasks(user.id, id);
+            const { error } = await supabase.from('pacts').delete().eq('id', id);
+            if (error) {
+                console.error("Error deleting pact from Supabase:", error);
+                addPendingDeletePact(user.id, id);
+            } else {
+                removePendingDeletePact(user.id, id);
+            }
+        }
     };
 
     const shiftPact = async (id: string, currentDate: string) => {
-        let pactToShift: Pact | undefined;
+        const currentDayPacts = pactsRef.current[currentDate] || [];
+        const pactToShift = currentDayPacts.find(p => p.id === id);
 
-        // Optimistic Update
-        setPacts(prev => {
-            const currentDayPacts = prev[currentDate] || [];
-            pactToShift = currentDayPacts.find(p => p.id === id);
+        if (!pactToShift) return;
+        if ((pactToShift.shiftedCount || 0) >= 1) return; // Limit 1 shift
 
-            if (!pactToShift) return prev;
-            if ((pactToShift.shiftedCount || 0) >= 1) return prev; // Limit 1 shift
+        const nextDateObj = new Date(currentDate);
+        nextDateObj.setDate(nextDateObj.getDate() + 1);
+        const nextDate = nextDateObj.toISOString().split('T')[0];
 
-            // Calculate Next Day
-            const nextDateObj = new Date(currentDate);
-            nextDateObj.setDate(nextDateObj.getDate() + 1);
-            const nextDate = nextDateObj.toISOString().split('T')[0];
+        const newCurrentDayPacts = currentDayPacts.filter(p => p.id !== id);
+        const nextDayPacts = pactsRef.current[nextDate] || [];
+        const nextShiftedCount = (pactToShift.shiftedCount || 0) + 1;
+        const updatedPact: Pact = {
+            ...pactToShift,
+            shiftedCount: nextShiftedCount,
+            isCompleted: false
+        };
 
-            // Remove from current
-            const newCurrentDayPacts = currentDayPacts.filter(p => p.id !== id);
-
-            // Add to next with incremented count and reset completion
-            const nextDayPacts = prev[nextDate] || [];
-            const updatedPact = {
-                ...pactToShift,
-                shiftedCount: (pactToShift.shiftedCount || 0) + 1,
-                isCompleted: false
-            };
-
-            return {
-                ...prev,
-                [currentDate]: newCurrentDayPacts,
-                [nextDate]: [...nextDayPacts, updatedPact]
-            };
+        commitPacts({
+            ...pactsRef.current,
+            [currentDate]: newCurrentDayPacts,
+            [nextDate]: [...nextDayPacts, updatedPact]
         });
 
-        if (user && pactToShift && (pactToShift.shiftedCount || 0) < 1) {
-            const nextDateObj = new Date(currentDate);
-            nextDateObj.setDate(nextDateObj.getDate() + 1);
-            const nextDate = nextDateObj.toISOString().split('T')[0];
-
-            await supabase.from('pacts').update({
+        if (user) {
+            const { error } = await updatePactInSupabase(supabase, id, {
                 date: nextDate,
-                // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-                // @ts-ignore - shifted_count is new
-                shifted_count: (pactToShift.shiftedCount || 0) + 1,
+                shifted_count: nextShiftedCount,
                 is_completed: false
-            }).eq('id', id);
+            });
+            if (error) console.error("Error shifting pact in Supabase:", error);
         }
     };
 
@@ -1713,112 +1973,90 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
         const cleanText = text.trim();
         if (!cleanText) return;
 
-        let updatedSubTasks: PactSubTask[] = [];
+        const dayPacts = pactsRef.current[date] || [];
+        const target = dayPacts.find(p => p.id === pactId);
+        if (!target) return;
 
-        setPacts(prev => {
-            const dayPacts = prev[date] || [];
-            const updated = dayPacts.map(p => {
-                if (p.id === pactId) {
-                    const currentSubs = p.subTasks || [];
-                    if (currentSubs.some(s => s.text.trim().toLowerCase() === cleanText.toLowerCase())) return p;
-                    const newSub: PactSubTask = { id: crypto.randomUUID(), text: cleanText, isCompleted: false };
-                    updatedSubTasks = [...currentSubs, newSub];
-                    return { ...p, subTasks: updatedSubTasks };
-                }
-                return p;
-            });
-            return { ...prev, [date]: updated };
-        });
+        const currentSubs = target.subTasks || [];
+        if (currentSubs.some(s => s.text.trim().toLowerCase() === cleanText.toLowerCase())) return;
 
-        if (user && updatedSubTasks.length > 0) {
-            await supabase.from('pacts').update({ sub_tasks: updatedSubTasks }).eq('id', pactId);
+        const newSub: PactSubTask = { id: crypto.randomUUID(), text: cleanText, isCompleted: false };
+        const updatedSubTasks = [...currentSubs, newSub];
+
+        const updated = dayPacts.map(p => (p.id === pactId ? { ...p, subTasks: updatedSubTasks } : p));
+        commitPacts({ ...pactsRef.current, [date]: updated });
+
+        if (user) {
+            saveLocalSubTasks(user.id, pactId, updatedSubTasks);
+            await updatePactInSupabase(supabase, pactId, { sub_tasks: updatedSubTasks });
         }
     };
 
     const togglePactSubTask = async (pactId: string, date: string, subTaskId: string) => {
-        let updatedSubTasks: PactSubTask[] = [];
-        let newParentCompleted: boolean | undefined;
+        const dayPacts = pactsRef.current[date] || [];
+        const target = dayPacts.find(p => p.id === pactId);
+        if (!target) return;
 
-        setPacts(prev => {
-            const dayPacts = prev[date] || [];
-            const updated = dayPacts.map(p => {
-                if (p.id === pactId) {
-                    const currentSubs = p.subTasks || [];
-                    updatedSubTasks = currentSubs.map(s => {
-                        if (s.id === subTaskId) {
-                            return { ...s, isCompleted: !s.isCompleted };
-                        }
-                        return s;
-                    });
-                    const allDone = updatedSubTasks.length > 0 && updatedSubTasks.every(s => s.isCompleted);
-                    newParentCompleted = allDone ? true : p.isCompleted;
-                    return { ...p, subTasks: updatedSubTasks, isCompleted: newParentCompleted };
-                }
-                return p;
-            });
-            return { ...prev, [date]: updated };
-        });
+        const currentSubs = target.subTasks || [];
+        const updatedSubTasks = currentSubs.map(s =>
+            s.id === subTaskId ? { ...s, isCompleted: !s.isCompleted } : s
+        );
+        const allDone = updatedSubTasks.length > 0 && updatedSubTasks.every(s => s.isCompleted);
+        const newParentCompleted = allDone ? true : target.isCompleted;
+
+        const updated = dayPacts.map(p =>
+            p.id === pactId ? { ...p, subTasks: updatedSubTasks, isCompleted: newParentCompleted } : p
+        );
+        commitPacts({ ...pactsRef.current, [date]: updated });
 
         if (user) {
+            saveLocalSubTasks(user.id, pactId, updatedSubTasks);
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const dbUpdates: any = { sub_tasks: updatedSubTasks };
-            if (newParentCompleted !== undefined) {
-                dbUpdates.is_completed = newParentCompleted;
-            }
-            await supabase.from('pacts').update(dbUpdates).eq('id', pactId);
+            const dbUpdates: any = { sub_tasks: updatedSubTasks, is_completed: newParentCompleted };
+            await updatePactInSupabase(supabase, pactId, dbUpdates);
         }
     };
 
     const deletePactSubTask = async (pactId: string, date: string, subTaskId: string) => {
-        let updatedSubTasks: PactSubTask[] = [];
+        const dayPacts = pactsRef.current[date] || [];
+        const target = dayPacts.find(p => p.id === pactId);
+        if (!target) return;
 
-        setPacts(prev => {
-            const dayPacts = prev[date] || [];
-            const updated = dayPacts.map(p => {
-                if (p.id === pactId) {
-                    updatedSubTasks = (p.subTasks || []).filter(s => s.id !== subTaskId);
-                    return { ...p, subTasks: updatedSubTasks };
-                }
-                return p;
-            });
-            return { ...prev, [date]: updated };
-        });
+        const updatedSubTasks = (target.subTasks || []).filter(s => s.id !== subTaskId);
+        const updated = dayPacts.map(p => (p.id === pactId ? { ...p, subTasks: updatedSubTasks } : p));
+        commitPacts({ ...pactsRef.current, [date]: updated });
 
         if (user) {
-            await supabase.from('pacts').update({ sub_tasks: updatedSubTasks }).eq('id', pactId);
+            saveLocalSubTasks(user.id, pactId, updatedSubTasks);
+            await updatePactInSupabase(supabase, pactId, { sub_tasks: updatedSubTasks });
         }
     };
 
     const updatePactText = async (id: string, date: string, newText: string) => {
         const cleanText = newText.trim();
         if (!cleanText) return;
-        setPacts(prev => {
-            const dayPacts = prev[date] || [];
-            const updated = dayPacts.map(p => p.id === id ? { ...p, text: cleanText } : p);
-            return { ...prev, [date]: updated };
-        });
-        if (user) await supabase.from('pacts').update({ text: cleanText }).eq('id', id);
+        const dayPacts = pactsRef.current[date] || [];
+        const updated = dayPacts.map(p => (p.id === id ? { ...p, text: cleanText } : p));
+        commitPacts({ ...pactsRef.current, [date]: updated });
+        if (user) await updatePactInSupabase(supabase, id, { text: cleanText });
     };
 
     const updatePactSubTaskText = async (pactId: string, date: string, subTaskId: string, newText: string) => {
         const cleanText = newText.trim();
         if (!cleanText) return;
-        let updatedSubTasks: PactSubTask[] = [];
+        const dayPacts = pactsRef.current[date] || [];
+        const target = dayPacts.find(p => p.id === pactId);
+        if (!target) return;
 
-        setPacts(prev => {
-            const dayPacts = prev[date] || [];
-            const updated = dayPacts.map(p => {
-                if (p.id === pactId) {
-                    updatedSubTasks = (p.subTasks || []).map(s => s.id === subTaskId ? { ...s, text: cleanText } : s);
-                    return { ...p, subTasks: updatedSubTasks };
-                }
-                return p;
-            });
-            return { ...prev, [date]: updated };
-        });
+        const updatedSubTasks = (target.subTasks || []).map(s =>
+            s.id === subTaskId ? { ...s, text: cleanText } : s
+        );
+        const updated = dayPacts.map(p => (p.id === pactId ? { ...p, subTasks: updatedSubTasks } : p));
+        commitPacts({ ...pactsRef.current, [date]: updated });
 
         if (user) {
-            await supabase.from('pacts').update({ sub_tasks: updatedSubTasks }).eq('id', pactId);
+            saveLocalSubTasks(user.id, pactId, updatedSubTasks);
+            await updatePactInSupabase(supabase, pactId, { sub_tasks: updatedSubTasks });
         }
     };
 
@@ -1927,7 +2165,7 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
             if (!data.records) throw new Error("Invalid format: records");
             setTasks(data.habits);
             setRecords(data.records);
-            setPacts(data.pacts || {});
+            commitPacts(data.pacts || {});
             setNotes(data.notes || []);
             return true;
         } catch (e) {

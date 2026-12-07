@@ -69,18 +69,25 @@ export function MobileNav() {
 
     return (
         <>
-            <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-black/95 backdrop-blur-xl border-t border-white/10 z-[60] pb-safe">
-                <div className="flex items-center justify-around h-16 px-2">
+            <nav className="md:hidden fixed bottom-4 left-3 right-3 max-w-md mx-auto rounded-full aether-dock z-[60] px-1.5 py-1.5 pb-safe">
+                <div className="flex items-center justify-between gap-1">
                     {/* Home Button - Fixed */}
                     <Link
                         href="/dashboard"
                         onClick={playClickFeedback}
-                        className="flex flex-col items-center justify-center flex-1 h-full relative"
+                        className={`flex flex-col items-center justify-center flex-1 py-1.5 px-2 rounded-full transition-all duration-200 relative ${
+                            isActive('/dashboard')
+                                ? 'aether-switch-thumb text-white'
+                                : 'text-zinc-500 hover:text-zinc-200'
+                        }`}
                     >
                         <Home
-                            className={`w-6 h-6 transition-all ${isActive('/dashboard') ? 'text-white scale-110' : 'text-white/50'}`}
-                            strokeWidth={isActive('/dashboard') ? 2.5 : 2}
+                            className="w-[18px] h-[18px] transition-transform"
+                            strokeWidth={isActive('/dashboard') ? 2.2 : 1.75}
                         />
+                        <span className="text-[8.5px] font-semibold tracking-[0.16em] uppercase mt-0.5 leading-none">
+                            Home
+                        </span>
                     </Link>
 
                     {/* Dynamic User Items */}
@@ -88,7 +95,8 @@ export function MobileNav() {
                         const Icon = ICON_MAP[item.icon];
                         if (!Icon) return null;
                         const active = item.href ? isActive(item.href) : false;
-                        
+                        const shortLabel = item.label.split(' ')[0];
+
                         const showRedDot = (item.key === 'pacts' || item.key === 'citadel') && hasIncompletePacts;
 
                         if (item.href) {
@@ -97,17 +105,24 @@ export function MobileNav() {
                                     key={item.key}
                                     href={item.href}
                                     onClick={playClickFeedback}
-                                    className="flex flex-col items-center justify-center flex-1 h-full relative"
+                                    className={`flex flex-col items-center justify-center flex-1 py-1.5 px-2 rounded-full transition-all duration-200 relative ${
+                                        active
+                                            ? 'aether-switch-thumb text-white'
+                                            : 'text-zinc-500 hover:text-zinc-200'
+                                    }`}
                                 >
                                     <div className="relative">
                                         <Icon
-                                            className={`w-6 h-6 transition-all ${active ? 'text-white scale-110' : 'text-white/50'}`}
-                                            strokeWidth={active ? 2.5 : 2}
+                                            className="w-[18px] h-[18px] transition-transform"
+                                            strokeWidth={active ? 2.2 : 1.75}
                                         />
                                         {showRedDot && (
-                                            <div className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-red-500 rounded-full border-[1.5px] border-black" />
+                                            <div className="absolute -top-0.5 -right-1 w-2 h-2 bg-red-500 rounded-full ring-2 ring-black" />
                                         )}
                                     </div>
+                                    <span className="text-[8.5px] font-semibold tracking-[0.16em] uppercase mt-0.5 leading-none truncate max-w-[54px]">
+                                        {shortLabel}
+                                    </span>
                                 </Link>
                             );
                         }
@@ -119,14 +134,17 @@ export function MobileNav() {
                                     playClickFeedback();
                                     handleAction(item.key);
                                 }}
-                                className="flex flex-col items-center justify-center flex-1 h-full relative"
+                                className="flex flex-col items-center justify-center flex-1 py-1.5 px-2 rounded-full text-zinc-500 hover:text-zinc-200 transition-all duration-200 relative"
                             >
                                 <div className="relative">
-                                    <Icon className="w-6 h-6 text-white/50 hover:text-white transition-all" />
+                                    <Icon className="w-[18px] h-[18px]" strokeWidth={1.75} />
                                     {showRedDot && (
-                                        <div className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-red-500 rounded-full border-[1.5px] border-black" />
+                                        <div className="absolute -top-0.5 -right-1 w-2 h-2 bg-red-500 rounded-full ring-2 ring-black" />
                                     )}
                                 </div>
+                                <span className="text-[8.5px] font-semibold tracking-[0.16em] uppercase mt-0.5 leading-none truncate max-w-[54px]">
+                                    {shortLabel}
+                                </span>
                             </button>
                         );
                     })}
@@ -135,9 +153,13 @@ export function MobileNav() {
                     <Link
                         href="/profile"
                         onClick={playClickFeedback}
-                        className="flex flex-col items-center justify-center flex-1 h-full relative"
+                        className={`flex flex-col items-center justify-center flex-1 py-1.5 px-2 rounded-full transition-all duration-200 relative ${
+                            isActive('/profile')
+                                ? 'aether-switch-thumb text-white'
+                                : 'text-zinc-500 hover:text-zinc-200'
+                        }`}
                     >
-                        <div className={`w-7 h-7 rounded-full border-2 flex items-center justify-center overflow-hidden transition-all ${isActive('/profile') ? 'border-white scale-110' : 'border-white/30'} bg-gradient-to-tr from-zinc-800 to-zinc-700`}>
+                        <div className={`w-[18px] h-[18px] rounded-full border flex items-center justify-center overflow-hidden transition-all ${isActive('/profile') ? 'border-white' : 'border-white/30'} bg-zinc-900`}>
                             {avatarSrc ? (
                                 /* eslint-disable-next-line @next/next/no-img-element */
                                 <img
@@ -145,14 +167,16 @@ export function MobileNav() {
                                     alt="Profile"
                                     className="w-full h-full object-cover"
                                     onError={(e) => {
-                                        // Fallback to User icon if image fails to load
                                         (e.target as HTMLImageElement).style.display = 'none';
                                     }}
                                 />
                             ) : (
-                                <User className="w-4 h-4 text-white/50" />
+                                <User className="w-3 h-3 text-white/60" />
                             )}
                         </div>
+                        <span className="text-[8.5px] font-semibold tracking-[0.16em] uppercase mt-0.5 leading-none">
+                            Profile
+                        </span>
                     </Link>
                 </div>
             </nav>

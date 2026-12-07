@@ -49,7 +49,7 @@ export function ChecklistWidget() {
 
     if (activeTasks.length === 0) {
         return (
-            <div className="bg-zinc-900/40 border border-white/10 rounded-2xl p-6 text-center text-zinc-400 text-sm font-serif">
+            <div className="aether-card rounded-[28px] p-8 text-center text-zinc-400 text-sm font-editorial">
                 No active routines to display.
             </div>
         );
@@ -59,40 +59,44 @@ export function ChecklistWidget() {
     const formattedDate = new Date(todayStr).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
 
     return (
-        <div className="bg-black/60 backdrop-blur-xl text-zinc-200 p-4 md:p-10 rounded-2xl border border-white/5 shadow-[0_20px_50px_rgba(0,0,0,0.5)] transform-gpu transition-all duration-500 animate-in fade-in slide-in-from-bottom-4 max-w-4xl mx-auto w-full">
+        <div className="aether-card text-zinc-200 p-5 md:p-10 rounded-[28px] transform-gpu transition-all duration-500 animate-in fade-in slide-in-from-bottom-4 max-w-4xl mx-auto w-full relative overflow-hidden">
+            <div className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent pointer-events-none" />
             
-            <div className="text-center mb-6 md:mb-10">
-                <h2 className="text-3xl md:text-5xl font-serif italic mb-1 md:mb-2 tracking-tight text-white/90">
+            <div className="text-center mb-6 md:mb-9">
+                <p className="aether-label text-zinc-500 mb-2">
+                    {formattedDate}
+                </p>
+                <h2 className="text-3xl md:text-5xl font-editorial tracking-tight text-white/95">
                     Daily Routine
                 </h2>
-                <p className="text-[10px] md:text-sm font-sans tracking-[0.2em] uppercase opacity-50">
-                    ({formattedDate})
-                </p>
             </div>
 
-            <div className="w-full flex flex-col font-sans gap-2">
+            <div className="w-full flex flex-col font-sans">
                 {/* Header */}
-                <div className="flex items-center px-2 pb-2 border-b border-white/10 select-none">
-                    <div className="flex-1 font-medium tracking-[0.2em] text-[10px] md:text-xs uppercase text-zinc-500">Habit</div>
+                <div className="flex items-center px-1 pb-2.5 border-b border-white/[0.08] select-none">
+                    <div className="flex-1 aether-label text-zinc-500">Protocol</div>
                     <div style={{ display: 'flex', gap: 6, alignItems: 'center', paddingRight: 4 }}>
-                        <div style={{ width: 14, textAlign: 'center', fontSize: 8, letterSpacing: '0.1em' }} className="font-medium uppercase text-zinc-500">1</div>
-                        <div style={{ width: 14, textAlign: 'center', fontSize: 8, letterSpacing: '0.1em' }} className="font-medium uppercase text-zinc-500">2</div>
-                        <div style={{ width: 14, textAlign: 'center', fontSize: 8, letterSpacing: '0.1em' }} className="font-medium uppercase text-zinc-500">3</div>
-                        <div style={{ width: 14, textAlign: 'center', fontSize: 8, letterSpacing: '0.1em' }} className="font-medium uppercase text-zinc-500">4</div>
+                        <div style={{ width: 14, textAlign: 'center', fontSize: 9, letterSpacing: '0.12em' }} className="font-mono text-zinc-500">1</div>
+                        <div style={{ width: 14, textAlign: 'center', fontSize: 9, letterSpacing: '0.12em' }} className="font-mono text-zinc-500">2</div>
+                        <div style={{ width: 14, textAlign: 'center', fontSize: 9, letterSpacing: '0.12em' }} className="font-mono text-zinc-500">3</div>
+                        <div style={{ width: 14, textAlign: 'center', fontSize: 9, letterSpacing: '0.12em' }} className="font-mono text-zinc-500">4</div>
                     </div>
                 </div>
                 
-                {/* Body */}
-                <div className="flex flex-col gap-2">
+                {/* Hairline-divided Tracklist Rows */}
+                <div className="flex flex-col divide-y divide-white/[0.06]">
                     {activeTasks.map((task, index) => {
                         const { isCompleted, intensity } = getRecordStatus(task.id);
                         const isBooleanTask = !task.metricConfig || !task.metricConfig.phases || task.metricConfig.phases.length === 0;
 
                         return (
-                            <div key={task.id} className="flex items-center py-1.5 px-2 bg-white/[0.02] rounded-md hover:bg-white/[0.04] transition-colors border border-white/5">
-                                <div className="flex-1 font-normal text-zinc-300 pr-4">
-                                    <div className="line-clamp-2 text-[11px] md:text-[14px] tracking-wide leading-snug">
-                                        {index + 1}. {task.name}
+                            <div key={task.id} className="flex items-center py-3 px-1 hover:bg-white/[0.025] transition-colors">
+                                <div className="flex-1 font-normal text-zinc-200 pr-4 flex items-baseline gap-3 min-w-0">
+                                    <span className="text-[10px] font-mono text-zinc-600 tabular-nums w-5 shrink-0">
+                                        {String(index + 1).padStart(2, '0')}
+                                    </span>
+                                    <div className="line-clamp-2 text-[12px] md:text-[14px] tracking-wide leading-snug">
+                                        {task.name}
                                     </div>
                                 </div>
                                 {isBooleanTask ? (

@@ -32,74 +32,114 @@ export function FilterBar() {
     };
 
     return (
-        <div className="relative z-50">
+        <div className="relative z-50 space-y-2.5">
             {/* Backdrop for closing */}
             {isOpen && (
                 <div className="fixed inset-0 z-10" onClick={() => setIsOpen(false)} />
             )}
 
-            <div
-                onClick={() => {
-                    setIsOpen(!isOpen);
-                    setClickCount(prev => prev + 1);
-                }}
-                className={`w-full bg-white/5 border border-white/20 rounded-xl px-4 md:px-4 py-4 md:py-3 flex justify-between items-center cursor-pointer transition-all duration-200 shadow-[0_0_10px_rgba(0,0,0,0.5)] hover:shadow-[0_0_20px_rgba(16,185,129,0.2)] active:scale-[0.98] group backdrop-blur-xl relative z-50 ${isOpen ? 'bg-white/10 ring-1 ring-accent/50' : 'hover:bg-white/10'}`}
-            >
-                <div className="flex items-center gap-2 text-base md:text-sm text-white font-bold tracking-wide group-hover:drop-shadow-[0_0_10px_rgba(255,255,255,0.5)] transition-all duration-200">
-                    <Filter className="w-5 h-5 md:w-4 md:h-4 group-hover:text-accent transition-colors duration-200 drop-shadow-[0_0_5px_currentColor]" />
-                    <span className={activeTask ? 'text-accent' : ''}>
-                        {activeTask ? `Filter: ${activeTask.name}` : 'Filter by Task'}
-                    </span>
+            {/* AETHER Horizontal Pill Strip + Dropdown Trigger */}
+            <div className="flex items-center gap-2">
+                <div className="flex-1 flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+                    <button
+                        type="button"
+                        onClick={() => handleSelect(null)}
+                        className={`shrink-0 px-4 py-2 rounded-full text-[10px] font-semibold uppercase tracking-[0.18em] transition-all ${
+                            !activeTask
+                                ? 'aether-switch-thumb text-white'
+                                : 'aether-pill text-zinc-400 hover:text-white'
+                        }`}
+                    >
+                        All Tasks
+                    </button>
+                    {tasks.filter(t => !t.isArchived).map(task => {
+                        const isSelected = activeFilterTaskId === task.id;
+                        return (
+                            <button
+                                key={task.id}
+                                type="button"
+                                onClick={() => handleSelect(isSelected ? null : task.id)}
+                                className={`shrink-0 px-4 py-2 rounded-full text-[10px] font-semibold uppercase tracking-[0.18em] transition-all flex items-center gap-2 ${
+                                    isSelected
+                                        ? 'aether-switch-thumb text-white'
+                                        : 'aether-pill text-zinc-400 hover:text-white'
+                                }`}
+                            >
+                                <span
+                                    className="w-1.5 h-1.5 rounded-full shrink-0"
+                                    style={{ backgroundColor: task.color, boxShadow: `0 0 6px ${task.color}` }}
+                                />
+                                <span className="truncate max-w-[120px]">{task.name}</span>
+                            </button>
+                        );
+                    })}
                 </div>
-                <ChevronDown className={`w-5 h-5 md:w-4 md:h-4 text-muted-foreground group-hover:text-white transition-all duration-200 ${isOpen ? 'rotate-180 text-white' : ''}`} />
+
+                <button
+                    type="button"
+                    onClick={() => {
+                        setIsOpen(!isOpen);
+                        setClickCount(prev => prev + 1);
+                    }}
+                    className={`shrink-0 h-9 px-3.5 rounded-full aether-pill flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-300 hover:text-white relative z-50 ${isOpen ? 'border-white/30 text-white' : ''}`}
+                    title="Filter & Pin Default Task"
+                >
+                    <Filter className="w-3.5 h-3.5 text-accent" />
+                    <ChevronDown className={`w-3.5 h-3.5 text-zinc-400 transition-transform duration-200 ${isOpen ? 'rotate-180 text-white' : ''}`} />
+                </button>
             </div>
 
             {/* Dropdown Menu */}
             {isOpen && (
-                <div className="absolute top-full left-0 right-0 mt-2 bg-[#0a0a0a] border border-white/10 rounded-xl shadow-[0_10px_40px_rgba(0,0,0,0.8)] overflow-hidden z-30 animate-[fadeIn_0.2s_ease-out]">
+                <div className="absolute top-full right-0 w-full sm:w-80 mt-2 aether-card rounded-[24px] overflow-hidden z-30 animate-[fadeIn_0.2s_ease-out]">
+                    <div className="px-4 py-2.5 border-b border-white/[0.07] flex items-center justify-between">
+                        <span className="aether-label text-zinc-500">Filter Matrix</span>
+                        <span className="text-[10px] font-mono text-zinc-500">{tasks.length} tasks</span>
+                    </div>
+
                     <button
                         onClick={() => handleSelect(null)}
-                        className="w-full text-left px-4 py-4 md:py-3 text-base md:text-sm font-medium hover:bg-white/5 active:bg-white/10 transition-colors flex items-center justify-between group"
+                        className="w-full text-left px-4 py-3 text-xs font-medium uppercase tracking-[0.14em] hover:bg-white/[0.04] transition-colors flex items-center justify-between border-b border-white/[0.06]"
                     >
-                        <span className={!activeTask ? 'text-white' : 'text-muted-foreground group-hover:text-white'}>All Tasks</span>
-                        {!activeTask && <Check className="w-5 h-5 md:w-4 md:h-4 text-accent" />}
+                        <span className={!activeTask ? 'text-white' : 'text-zinc-400'}>All Tasks</span>
+                        {!activeTask && <Check className="w-4 h-4 text-accent" />}
                     </button>
 
-                    <div className="h-px bg-white/5" />
-
-                    {tasks.map(task => (
-                        <div
-                            key={task.id}
-                            onClick={() => handleSelect(task.id)}
-                            className="w-full text-left px-4 py-4 md:py-3 text-base md:text-sm font-medium hover:bg-white/5 active:bg-white/10 transition-colors flex items-center justify-between group cursor-pointer"
-                        >
-                            <div className="flex items-center gap-2 pointer-events-none">
-                                <div
-                                    className="w-2.5 h-2.5 md:w-2 md:h-2 rounded-full shadow-[0_0_5px_currentColor]"
-                                    style={{ backgroundColor: task.color, color: task.color }}
-                                />
-                                <span className={activeFilterTaskId === task.id ? 'text-white' : 'text-muted-foreground group-hover:text-white'}>
-                                    {task.name}
-                                </span>
+                    <div className="max-h-64 overflow-y-auto divide-y divide-white/[0.06]">
+                        {tasks.map(task => (
+                            <div
+                                key={task.id}
+                                onClick={() => handleSelect(task.id)}
+                                className="w-full text-left px-4 py-3 text-xs font-medium hover:bg-white/[0.04] transition-colors flex items-center justify-between group cursor-pointer"
+                            >
+                                <div className="flex items-center gap-2.5 pointer-events-none min-w-0">
+                                    <div
+                                        className="w-2 h-2 rounded-full shrink-0"
+                                        style={{ backgroundColor: task.color, boxShadow: `0 0 6px ${task.color}` }}
+                                    />
+                                    <span className={`truncate tracking-wide ${activeFilterTaskId === task.id ? 'text-white font-semibold' : 'text-zinc-400 group-hover:text-white'}`}>
+                                        {task.name}
+                                    </span>
+                                </div>
+                                <div className="flex items-center gap-2.5 shrink-0">
+                                    <button
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            setDefaultFilterTask(defaultFilterTaskId === task.id ? null : task.id);
+                                        }}
+                                        className={`p-1 rounded-full hover:bg-white/10 transition-colors ${defaultFilterTaskId === task.id ? 'text-accent' : 'text-zinc-600 hover:text-zinc-300'}`}
+                                        title={defaultFilterTaskId === task.id ? "Unset Default" : "Set as Default Dashboard View"}
+                                    >
+                                        <Pin className={`w-3 h-3 ${defaultFilterTaskId === task.id ? 'fill-current' : ''}`} />
+                                    </button>
+                                    {activeFilterTaskId === task.id && <Check className="w-4 h-4 pointer-events-none" style={{ color: task.color }} />}
+                                </div>
                             </div>
-                            <div className="flex items-center gap-3">
-                                <button
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        setDefaultFilterTask(defaultFilterTaskId === task.id ? null : task.id);
-                                    }}
-                                    className={`p-1 rounded hover:bg-white/10 transition-colors ${defaultFilterTaskId === task.id ? 'text-accent' : 'text-zinc-600 hover:text-zinc-400'}`}
-                                    title={defaultFilterTaskId === task.id ? "Unset Default" : "Set as Default Dashboard View"}
-                                >
-                                    <Pin className={`w-3 h-3 ${defaultFilterTaskId === task.id ? 'fill-current' : ''}`} />
-                                </button>
-                                {activeFilterTaskId === task.id && <Check className="w-5 h-5 md:w-4 md:h-4 pointer-events-none" style={{ color: task.color }} />}
-                            </div>
-                        </div>
-                    ))}
+                        ))}
+                    </div>
 
                     {tasks.length === 0 && (
-                        <div className="px-4 py-4 md:py-3 text-xs text-muted-foreground italic text-center">
+                        <div className="px-4 py-4 text-xs text-zinc-500 italic text-center">
                             No habits defined yet
                         </div>
                     )}

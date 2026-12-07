@@ -73,65 +73,69 @@ export function StatsCard() {
     };
 
     return (
-        <div className="bg-white/5 border border-white/20 rounded-xl p-4 md:p-6 w-full max-w-sm md:max-w-md mx-auto shadow-[0_0_20px_rgba(0,0,0,0.5)] hover:shadow-[0_0_30px_rgba(255,255,255,0.1)] transition-all duration-500 backdrop-blur-xl relative overflow-hidden group">
-            {/* Ambient Glow Effect */}
-            <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 to-purple-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+        <div className="aether-card rounded-[28px] p-5 md:p-6 w-full max-w-sm md:max-w-md mx-auto transition-all duration-500 relative overflow-hidden group">
+            {/* Subtle top hairline glow */}
+            <div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent pointer-events-none" />
 
             <div className="flex justify-between items-start mb-4 relative z-10">
                 <div>
                     <div className="flex items-center gap-2">
-                        <span className="text-xs md:text-sm text-muted-foreground uppercase tracking-wider font-bold">30-Day Activity</span>
-                        <Activity className="w-4 h-4 text-indigo-400 group-hover:text-indigo-300 transition-colors duration-300" />
+                        <span className="aether-label text-zinc-400">30-Day Activity</span>
+                        <Activity className="w-3.5 h-3.5 text-zinc-400 group-hover:text-white transition-colors duration-300" />
                     </div>
-                    <div className="text-3xl md:text-4xl font-bold text-white mt-1 relative z-10 group-hover:text-shadow-[0_0_20px_rgba(255,255,255,0.5)] transition-all duration-300 flex items-baseline gap-2">
-                        {totalLast30Days} <span className="text-xs font-normal text-zinc-500 tracking-normal lowercase">{activeTask ? `reps` : `total actions`}</span>
+                    <div className="text-3xl md:text-4xl font-light tracking-tight text-white mt-2 relative z-10 flex items-baseline gap-2.5 tabular-nums">
+                        {totalLast30Days}
+                        <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
+                            {activeTask ? `reps` : `total actions`}
+                        </span>
                     </div>
                 </div>
-                <div className="bg-white/10 rounded-full p-2">
-                    <TrendingUp className="w-5 h-5 text-white/80" />
+                <div className="w-9 h-9 rounded-full aether-pill flex items-center justify-center">
+                    <TrendingUp className="w-4 h-4 text-white/80" />
                 </div>
             </div>
             
             {/* Recharts Area Chart */}
-            <div className="h-40 w-full mt-4 mb-2 relative z-10">
+            <div className="h-36 w-full mt-3 mb-3 relative z-10">
                 <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={chartData} margin={{ top: 5, right: 0, left: 0, bottom: 0 }}>
                         <defs>
                             <linearGradient id="colorCount" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor={activeTask?.color || "#818cf8"} stopOpacity={0.8}/>
+                                <stop offset="5%" stopColor={activeTask?.color || "#818cf8"} stopOpacity={0.55}/>
                                 <stop offset="95%" stopColor={activeTask?.color || "#818cf8"} stopOpacity={0}/>
                             </linearGradient>
                         </defs>
-                        <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.05)' }} />
+                        <Tooltip content={<CustomTooltip />} cursor={{ stroke: 'rgba(255,255,255,0.15)', strokeWidth: 1 }} />
                         <Area 
                             type="monotone" 
                             dataKey="count" 
                             name={activeTask ? activeTask.name : "Actions"}
                             stroke={activeTask?.color || "#818cf8"} 
-                            strokeWidth={3}
+                            strokeWidth={2}
                             fillOpacity={1} 
                             fill="url(#colorCount)" 
-                            animationDuration={1500}
+                            animationDuration={1200}
                         />
                     </AreaChart>
                 </ResponsiveContainer>
             </div>
 
-            <div className="text-xs text-muted-foreground relative z-10 text-center">
-                {activeFilterTaskId ? `Viewing: ${activeTask?.name}` : 'Combined Activity Matrix'}
+            <div className="pt-3 border-t border-white/[0.07] flex items-center justify-between text-[10px] uppercase tracking-[0.18em] text-zinc-500 relative z-10">
+                <span>{activeFilterTaskId ? activeTask?.name : 'Combined Matrix'}</span>
+                <span className="font-mono text-zinc-400">30D</span>
             </div>
 
             {/* Trajectory Simulation Warning */}
             {analytics && analytics.trajectory && analytics.driftStatus !== 'stable' && (
-                <div className="mt-4 pt-3 border-t border-white/10 animate-[fadeIn_0.5s_ease-out]">
+                <div className="mt-4 pt-3 border-t border-white/[0.08] animate-[fadeIn_0.5s_ease-out]">
                     <div className="flex items-center gap-2 mb-1">
-                        <div className={`w-2 h-2 rounded-full ${analytics.driftStatus === 'collapsing' ? 'bg-red-500 animate-pulse' : 'bg-amber-500'}`} />
-                        <span className={`text-xs font-bold uppercase tracking-wider ${analytics.driftStatus === 'collapsing' ? 'text-red-400' : 'text-amber-400'}`}>
+                        <div className={`w-1.5 h-1.5 rounded-full ${analytics.driftStatus === 'collapsing' ? 'bg-red-500 animate-pulse' : 'bg-amber-500'}`} />
+                        <span className={`text-[10px] font-bold uppercase tracking-[0.18em] ${analytics.driftStatus === 'collapsing' ? 'text-red-400' : 'text-amber-400'}`}>
                             {analytics.driftStatus === 'collapsing' ? 'Critical Drift' : 'Pattern Alert'}
                         </span>
                     </div>
-                    <p className="text-sm font-medium text-white/80 italic">
-                        "{analytics.trajectory}"
+                    <p className="font-editorial italic text-base text-white/85">
+                        &ldquo;{analytics.trajectory}&rdquo;
                     </p>
                 </div>
             )}

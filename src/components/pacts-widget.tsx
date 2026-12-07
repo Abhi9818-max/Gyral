@@ -87,21 +87,8 @@ export function PactWidget() {
         e.preventDefault();
         const pactTitle = newPactText.trim();
         if (pactTitle) {
-            addPact(pactTitle, selectedDate);
-
-            // Add initial sub-tasks if provided
-            if (initialSubTasks.length > 0) {
-                const stepsToAdd = [...initialSubTasks];
-                setTimeout(() => {
-                    const dayPacts = pacts[selectedDate] || [];
-                    const createdPact = dayPacts.find(p => p.text.trim().toLowerCase() === pactTitle.toLowerCase());
-                    if (createdPact) {
-                        stepsToAdd.forEach(step => {
-                            if (step.trim()) addPactSubTask(createdPact.id, selectedDate, step.trim());
-                        });
-                    }
-                }, 100);
-            }
+            const stepsToAdd = initialSubTasks.map(s => s.trim()).filter(Boolean);
+            await addPact(pactTitle, selectedDate, stepsToAdd.length > 0 ? stepsToAdd : undefined);
 
             setNewPactText('');
             setInitialSubTasks([]);
@@ -116,15 +103,19 @@ export function PactWidget() {
     return (
         <div className="w-full max-w-2xl mx-auto">
             {/* The Widget Card */}
-            <div className="bg-zinc-900/60 backdrop-blur-xl border border-white/10 rounded-3xl p-6 shadow-2xl relative overflow-hidden group transition-all duration-500">
+            <div className="aether-card rounded-[28px] p-5 md:p-7 relative overflow-hidden group transition-all duration-500">
+                <div className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent pointer-events-none" />
 
                 {/* Header Section */}
-                <div className="flex justify-between items-start mb-6">
+                <div className="flex justify-between items-start mb-6 pb-5 border-b border-white/[0.08]">
                     <div>
-                        <h2 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-                            {displayDate}'s Pacts
+                        <span className="aether-label text-zinc-500 block mb-1.5">
+                            {isToday ? 'Active Pacts' : selectedDate}
+                        </span>
+                        <h2 className="text-3xl md:text-4xl font-editorial text-white tracking-tight flex items-center gap-2 leading-none">
+                            {displayDate}&apos;s Pacts
                         </h2>
-                        <p className="text-zinc-500 font-medium text-sm mt-1">
+                        <p className="text-zinc-500 font-medium text-xs mt-2">
                             {totalCount === 0
                                 ? "What will you conquer?"
                                 : completedCount === totalCount
@@ -136,7 +127,7 @@ export function PactWidget() {
                     </div>
 
                     {/* Controls Group */}
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2.5 md:gap-3">
 
                         {/* Hidden (but layout-present) Date Input for positioning */}
                         <div className="relative">
@@ -151,10 +142,10 @@ export function PactWidget() {
                             {/* Calendar Button */}
                             <button
                                 onClick={() => dateInputRef.current?.showPicker()}
-                                className="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white transition-all border border-transparent hover:border-white/20"
+                                className="w-10 h-10 rounded-full aether-pill flex items-center justify-center text-zinc-400 hover:text-white"
                                 title="Select Date"
                             >
-                                <CalendarIcon className="w-5 h-5" />
+                                <CalendarIcon className="w-4 h-4" />
                             </button>
                         </div>
 
@@ -162,37 +153,53 @@ export function PactWidget() {
                         {!showInput && (
                             <button
                                 onClick={() => setIsAdding(true)}
-                                className="w-10 h-10 bg-white/5 hover:bg-white/10 rounded-full flex items-center justify-center text-zinc-400 hover:text-white transition-all border border-transparent hover:border-white/20"
+                                className="w-10 h-10 rounded-full aether-pill flex items-center justify-center text-zinc-300 hover:text-white"
                                 title="Add Pact"
                             >
-                                <Plus className="w-5 h-5" />
+                                <Plus className="w-4 h-4" />
                             </button>
                         )}
 
-                        {/* Circular Progress */}
-                        <div className="relative w-12 h-12 flex items-center justify-center">
-                            {/* Track */}
-                            <svg className="w-full h-full -rotate-90">
+                        {/* Precision Tick-Mark Circular Progress Dial */}
+                        <div className="relative w-13 h-13 flex items-center justify-center">
+                            <svg className="w-full h-full -rotate-90" viewBox="0 0 52 52">
+                                {Array.from({ length: 24 }).map((_, i) => {
+                                    const angle = (i / 24) * 2 * Math.PI;
+                                    const x1 = 26 + Math.cos(angle) * 23;
+                                    const y1 = 26 + Math.sin(angle) * 23;
+                                    const x2 = 26 + Math.cos(angle) * 25;
+                                    const y2 = 26 + Math.sin(angle) * 25;
+                                    return (
+                                        <line
+                                            key={i}
+                                            x1={x1}
+                                            y1={y1}
+                                            x2={x2}
+                                            y2={y2}
+                                            stroke="rgba(255,255,255,0.16)"
+                                            strokeWidth={i % 6 === 0 ? "1.4" : "0.8"}
+                                        />
+                                    );
+                                })}
                                 <circle
-                                    cx="24"
-                                    cy="24"
-                                    r="20"
-                                    className="stroke-white/10 fill-none"
-                                    strokeWidth="4"
+                                    cx="26"
+                                    cy="26"
+                                    r="19"
+                                    className="stroke-white/[0.08] fill-none"
+                                    strokeWidth="2.5"
                                 />
-                                {/* Progress */}
                                 <circle
-                                    cx="24"
-                                    cy="24"
-                                    r="20"
-                                    className={`fill-none transition-all duration-1000 ease-out ${completedCount === totalCount ? 'stroke-accent' : 'stroke-white'}`}
-                                    strokeWidth="4"
-                                    strokeDasharray="125.6"
-                                    strokeDashoffset={125.6 - (125.6 * progress) / 100}
+                                    cx="26"
+                                    cy="26"
+                                    r="19"
+                                    className={`fill-none transition-all duration-1000 ease-out ${completedCount === totalCount && totalCount > 0 ? 'stroke-accent' : 'stroke-white'}`}
+                                    strokeWidth="2.5"
+                                    strokeDasharray="119.38"
+                                    strokeDashoffset={119.38 - (119.38 * progress) / 100}
                                     strokeLinecap="round"
                                 />
                             </svg>
-                            <span className="absolute text-xs font-bold text-white">
+                            <span className="absolute text-[10px] font-mono font-bold text-white tabular-nums">
                                 {completedCount}/{totalCount}
                             </span>
                         </div>
@@ -201,7 +208,7 @@ export function PactWidget() {
 
                 {/* Input Form with Sub-Task Steps Option */}
                 {showInput && (
-                    <form onSubmit={handleAddPact} className="mb-6 bg-black/40 border border-white/15 rounded-2xl p-4 space-y-3 animate-[fadeIn_0.3s_ease-out]">
+                    <form onSubmit={handleAddPact} className="mb-6 bg-[#09090c] border border-white/[0.12] rounded-[22px] p-4 space-y-3 animate-[fadeIn_0.3s_ease-out] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
                         <div className="flex items-center gap-2">
                             <input
                                 type="text"
@@ -209,14 +216,14 @@ export function PactWidget() {
                                 onChange={(e) => setNewPactText(e.target.value)}
                                 placeholder={`Add a pact for ${displayDate}...`}
                                 autoFocus={isAdding}
-                                className="flex-1 bg-black/50 border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder:text-zinc-500 focus:outline-none focus:border-white/30 transition-all text-sm font-medium"
+                                className="flex-1 bg-black/70 border border-white/[0.1] rounded-full px-4 py-2.5 text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/30 transition-all text-sm font-medium"
                             />
                             <button
                                 type="submit"
                                 disabled={!newPactText.trim()}
-                                className="px-4 py-2.5 bg-white text-black font-bold rounded-xl text-xs disabled:opacity-50 transition-all hover:scale-105 flex items-center gap-1.5 shrink-0 shadow-md"
+                                className="px-4 py-2.5 bg-white text-black font-bold rounded-full text-[11px] uppercase tracking-[0.14em] disabled:opacity-40 transition-all hover:scale-[1.02] flex items-center gap-1.5 shrink-0 shadow-md"
                             >
-                                <Plus className="w-4 h-4" />
+                                <Plus className="w-3.5 h-3.5" />
                                 <span>Seal Pact</span>
                             </button>
                         </div>
@@ -524,10 +531,10 @@ export function PactWidget() {
                             <div
                                 key={pact.id}
                                 className={`
-                                    relative flex flex-col p-3.5 rounded-2xl transition-all duration-300 group/item text-left select-none
+                                    relative flex flex-col px-4 py-3.5 rounded-[20px] transition-all duration-300 group/item text-left select-none border
                                     ${pact.isCompleted
-                                        ? 'bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.3)]'
-                                        : 'bg-zinc-800/40 text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200 border border-transparent hover:border-white/5'}
+                                        ? 'bg-white text-black border-white shadow-[0_10px_30px_rgba(255,255,255,0.2)]'
+                                        : 'bg-white/[0.02] text-zinc-300 border-white/[0.07] hover:bg-white/[0.045] hover:border-white/[0.14] hover:text-white'}
                                 `}
                             >
                                 <div className="flex items-center justify-between w-full">
@@ -536,7 +543,7 @@ export function PactWidget() {
                                         className="flex items-center gap-3 flex-1 min-w-0 text-left focus:outline-none group/btn cursor-pointer"
                                         title="Click to toggle completion, Double-click to view sub-tasks"
                                     >
-                                        <div className={`p-2 rounded-full shrink-0 transition-transform group-hover/btn:scale-105 ${pact.isCompleted ? 'bg-black text-white' : 'bg-white/5 text-current'}`}>
+                                        <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-transform group-hover/btn:scale-105 ${pact.isCompleted ? 'bg-black text-white' : 'aether-pill text-zinc-300'}`}>
                                             {getIcon(pact.text)}
                                         </div>
                                         <div className="flex items-center gap-2 flex-wrap flex-1 min-w-0">

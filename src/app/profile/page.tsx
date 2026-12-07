@@ -45,6 +45,7 @@ export default function ProfilePage() {
     const [isArtifactGalleryOpen, setIsArtifactGalleryOpen] = useState(false);
     const [viewingStoryIndex, setViewingStoryIndex] = useState<number | null>(null);
     const [activeTab, setActiveTab] = useState<'artifacts' | 'streaks' | 'history' | 'notes'>('artifacts');
+    const [cardFinish, setCardFinish] = useState<'black' | 'silver'>('black');
     const router = useRouter();
 
     const getUser = async () => {
@@ -91,184 +92,235 @@ export default function ProfilePage() {
     const allRecords = Object.values(records).flat();
     const totalEntries = allRecords.length;
     const historyDates = Object.keys(records).sort((a, b) => b.localeCompare(a));
+    const displayName = profile?.full_name || user?.user_metadata?.full_name || user?.email?.split('@')[0] || "Initiate";
+    const displayStreak = profileStreakMode === 'combined'
+        ? calculateAverageStreak()
+        : getStreakForDate(new Date().toISOString().split('T')[0], defaultFilterTaskId);
+    const isSilver = cardFinish === 'silver';
 
     return (
-        <div className="min-h-screen bg-black text-white font-[family-name:var(--font-geist-sans)] pb-20 md:pb-8">
+        <div className="min-h-screen bg-black text-white font-[family-name:var(--font-geist-sans)] pb-28 md:pb-12 relative">
+            <div className="pointer-events-none fixed inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_75%_55%_at_50%_-15%,rgba(255,255,255,0.055),transparent)] z-0" />
+
             {/* Desktop only header */}
             <div className="hidden md:block">
                 <Header />
             </div>
 
-            <div className="max-w-4xl mx-auto md:pt-28 px-4 sm:px-6 lg:px-8">
+            <div className="relative z-10 max-w-3xl mx-auto md:pt-28 px-4 sm:px-6 pt-5 space-y-6">
 
-                {/* Mobile-First Profile Header */}
-                <div className="flex items-start gap-5 mb-6 pt-4">
-                    {/* Profile Picture */}
-                    <div className="relative flex-shrink-0">
+                {/* AETHER-Inspired Identity Pass Card */}
+                <div className={`rounded-[32px] p-6 md:p-8 transition-all duration-500 relative overflow-hidden ${isSilver ? 'aether-silver-card text-zinc-900' : 'aether-card text-white'}`}>
+                    {/* Top Brand & Tier Row */}
+                    <div className="flex items-center justify-between mb-6">
+                        <span className={`font-signature text-3xl leading-none ${isSilver ? 'text-zinc-900' : 'text-white/95'}`}>
+                            Gyral
+                        </span>
+                        <span className={`aether-label ${isSilver ? 'text-zinc-600' : 'text-zinc-400'}`}>
+                            {profile?.displayed_artifact_id
+                                ? (ARTIFACTS.find(a => a.id === profile.displayed_artifact_id)?.name || 'THE INITIATE')
+                                : 'THE INITIATE'}
+                        </span>
+                    </div>
+
+                    {/* Centered Avatar inside Precision Tick-Mark Dial Ring */}
+                    <div className="flex flex-col items-center text-center mb-6">
                         <div
                             onClick={() => {
                                 if (myStories.length > 0) {
-                                    // Find the index of the first story by current user
                                     const index = stories.findIndex(s => s.user_id === user?.id);
                                     if (index !== -1) setViewingStoryIndex(index);
                                 } else {
                                     setIsCreateStoryOpen(true);
                                 }
                             }}
-                            className={`w-20 h-20 md:w-32 md:h-32 rounded-full p-[2px] cursor-pointer hover:scale-105 transition-transform ${myStories.length > 0 ? 'bg-gradient-to-tr from-yellow-500 via-red-500 to-purple-600' : 'bg-zinc-800'}`}
+                            className="relative w-28 h-28 md:w-32 md:h-32 flex items-center justify-center cursor-pointer group"
                         >
-                            <div className="w-full h-full rounded-full bg-black flex items-center justify-center overflow-hidden border-4 border-black">
+                            {/* Precision radial tick ring */}
+                            <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 128 128">
+                                <circle
+                                    cx="64"
+                                    cy="64"
+                                    r="61"
+                                    fill="none"
+                                    stroke={isSilver ? 'rgba(24,24,27,0.2)' : 'rgba(255,255,255,0.18)'}
+                                    strokeWidth="1"
+                                />
+                                {Array.from({ length: 48 }).map((_, i) => {
+                                    const angle = (i / 48) * 2 * Math.PI;
+                                    const x1 = 64 + Math.cos(angle) * 55;
+                                    const y1 = 64 + Math.sin(angle) * 55;
+                                    const x2 = 64 + Math.cos(angle) * 60;
+                                    const y2 = 64 + Math.sin(angle) * 60;
+                                    return (
+                                        <line
+                                            key={i}
+                                            x1={x1}
+                                            y1={y1}
+                                            x2={x2}
+                                            y2={y2}
+                                            stroke={isSilver ? 'rgba(24,24,27,0.3)' : 'rgba(255,255,255,0.22)'}
+                                            strokeWidth={i % 4 === 0 ? '1.2' : '0.7'}
+                                        />
+                                    );
+                                })}
+                            </svg>
+
+                            <div className={`w-22 h-22 md:w-24 md:h-24 rounded-full overflow-hidden border-2 transition-transform group-hover:scale-105 ${myStories.length > 0 ? 'border-accent' : (isSilver ? 'border-zinc-700/40' : 'border-white/25')}`}>
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
                                     src={user?.id ? getUserAvatar(profile?.avatar_url || user?.user_metadata?.avatar_url, profile?.gender, user.id) : '/avatars/default-male1.jpeg.jpeg'}
                                     alt="Profile"
-                                    className="w-full h-full object-cover"
+                                    className="w-full h-full object-cover grayscale contrast-110"
                                 />
                             </div>
                         </div>
 
-                    </div>
-
-                    {/* Stats - Instagram Style */}
-                    <div className="flex-1 flex flex-col gap-3">
-                        {/* Username - Mobile visible, desktop hidden in this section */}
-                        <div className="flex items-center gap-2 md:hidden pl-8">
-                            <h1 className="text-base font-semibold">{profile?.full_name || user?.user_metadata?.full_name || user?.email?.split('@')[0] || "Initiate"}</h1>
+                        <span className={`aether-label mt-4 ${isSilver ? 'text-zinc-600' : 'text-zinc-500'}`}>
+                            Identity Record
+                        </span>
+                        <div className="flex items-center gap-2 mt-1">
+                            <h1 className={`text-xl md:text-2xl font-semibold tracking-[0.14em] uppercase ${isSilver ? 'text-zinc-900' : 'text-white'}`}>
+                                {displayName}
+                            </h1>
                             {profile?.displayed_artifact_id && (() => {
                                 const art = ARTIFACTS.find(a => a.id === profile.displayed_artifact_id);
                                 if (!art) return null;
                                 const Icon = ICON_MAP[art.icon as keyof typeof ICON_MAP] || Box;
                                 return (
-                                    <div className="w-5 h-5 rounded-full flex items-center justify-center bg-zinc-900 border border-zinc-800" style={{ boxShadow: `0 0 10px ${art.color}40` }}>
+                                    <div className={`w-5 h-5 rounded-full flex items-center justify-center border ${isSilver ? 'bg-zinc-900/10 border-zinc-900/20' : 'bg-black/60 border-white/15'}`}>
                                         <Icon className="w-3 h-3" style={{ color: art.color }} />
                                     </div>
                                 );
                             })()}
                         </div>
+                        {(profile?.bio || user?.user_metadata?.bio) && (
+                            <p className={`text-xs mt-2 max-w-md whitespace-pre-wrap leading-relaxed ${isSilver ? 'text-zinc-700' : 'text-zinc-400'}`}>
+                                {profile?.bio || user?.user_metadata?.bio}
+                            </p>
+                        )}
+                    </div>
 
-                        {/* Username and action buttons - mobile hidden, shown on desktop */}
-                        <div className="hidden md:flex items-center gap-4">
-                            <h1 className="text-xl font-light tracking-wide">{profile?.full_name || user?.user_metadata?.full_name || user?.email?.split('@')[0] || "Initiate"}</h1>
-                            <div className="flex gap-2">
-                                <button
-                                    onClick={() => setIsEditProfileOpen(true)}
-                                    className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-sm font-semibold transition-colors"
-                                >
-                                    Edit Profile
-                                </button>
-                                <button
-                                    onClick={() => router.push('/settings')}
-                                    className="p-2 bg-zinc-800 hover:bg-zinc-700 rounded-lg transition-colors"
-                                >
-                                    <Settings className="w-4 h-4" />
-                                </button>
-                                <button
-                                    onClick={handleLogout}
-                                    className="p-2 bg-zinc-800 hover:bg-red-900/50 hover:text-red-400 rounded-lg transition-colors"
-                                    title="Log Out"
-                                >
-                                    <LogOut className="w-4 h-4" />
-                                </button>
+                    {/* Hairline-Separated Metrics Grid */}
+                    <div className={`grid grid-cols-4 gap-2 py-4 border-y text-center ${isSilver ? 'border-zinc-900/15' : 'border-white/[0.08]'}`}>
+                        <div>
+                            <div className="text-lg md:text-xl font-semibold tabular-nums">{totalEntries}</div>
+                            <div className={`text-[9px] uppercase tracking-[0.18em] mt-0.5 ${isSilver ? 'text-zinc-600' : 'text-zinc-500'}`}>Entries</div>
+                        </div>
+                        <div>
+                            <div className="text-lg md:text-xl font-semibold tabular-nums">{displayStreak}</div>
+                            <div className={`text-[9px] uppercase tracking-[0.18em] mt-0.5 ${isSilver ? 'text-zinc-600' : 'text-zinc-500'}`}>
+                                {profileStreakMode === 'combined' ? 'Avg Streak' : 'Streak'}
                             </div>
                         </div>
-
-                        {/* Stats Row - horizontal on mobile */}
-                        <div className="flex justify-around md:justify-start gap-6 md:gap-10">
-                            <div className="text-center md:text-left">
-                                <div className="font-bold text-base md:text-lg">{totalEntries}</div>
-                                <div className="text-xs md:text-sm text-zinc-400">entries</div>
-                            </div>
-                            <div className="text-center md:text-left">
-                                <div className="font-bold text-base md:text-lg">
-                                    {profileStreakMode === 'combined' ? calculateAverageStreak() : getStreakForDate(new Date().toISOString().split('T')[0], defaultFilterTaskId)}
-                                </div>
-                                <div className="text-xs md:text-sm text-zinc-400">{profileStreakMode === 'combined' ? 'avg streak' : 'pinned streak'}</div>
-                            </div>
-                            <div className="text-center md:text-left">
-                                <div className="font-bold text-base md:text-lg">{consistencyScore}%</div>
-                                <div className="text-xs md:text-sm text-zinc-400">consistency</div>
-                            </div>
+                        <div>
+                            <div className="text-lg md:text-xl font-semibold tabular-nums">{consistencyScore}%</div>
+                            <div className={`text-[9px] uppercase tracking-[0.18em] mt-0.5 ${isSilver ? 'text-zinc-600' : 'text-zinc-500'}`}>Consistency</div>
                         </div>
+                        <div>
+                            <div className="text-lg md:text-xl font-semibold tabular-nums">{unlockedArtifacts.length}</div>
+                            <div className={`text-[9px] uppercase tracking-[0.18em] mt-0.5 ${isSilver ? 'text-zinc-600' : 'text-zinc-500'}`}>Vault</div>
+                        </div>
+                    </div>
+
+                    {/* Card Footer Signature */}
+                    <div className="pt-4 flex items-center justify-between">
+                        <span className={`text-[10px] font-mono uppercase tracking-[0.18em] ${isSilver ? 'text-zinc-700' : 'text-zinc-400'}`}>
+                            {user?.email?.split('@')[0] || 'GUEST ACCESS'}
+                        </span>
+                        <span className={`text-[9px] font-mono uppercase tracking-[0.18em] ${isSilver ? 'text-zinc-600' : 'text-zinc-500'}`}>
+                            MEMBER · {new Date().getFullYear()}
+                        </span>
                     </div>
                 </div>
 
-                {/* Name and Bio - Mobile */}
-                <div className="mb-4 md:hidden">
-                    <h2 className="font-semibold text-sm mb-0.5">{profile?.full_name || user?.user_metadata?.full_name || user?.email?.split('@')[0] || "Initiate"}</h2>
-                    <p className="text-sm text-zinc-300 whitespace-pre-wrap">
-                        {profile?.bio || user?.user_metadata?.bio || ""}
-                    </p>
+                {/* Tactile Controls Row: BLACK | SILVER Toggle + Action Pills */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="aether-switch-track rounded-full p-1 flex items-center gap-1">
+                        <button
+                            onClick={() => setCardFinish('black')}
+                            className={`px-3.5 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-[0.18em] transition-all ${
+                                cardFinish === 'black' ? 'aether-switch-thumb text-white' : 'text-zinc-500 hover:text-zinc-200'
+                            }`}
+                        >
+                            Black
+                        </button>
+                        <button
+                            onClick={() => setCardFinish('silver')}
+                            className={`px-3.5 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-[0.18em] transition-all ${
+                                cardFinish === 'silver' ? 'aether-switch-thumb text-white' : 'text-zinc-500 hover:text-zinc-200'
+                            }`}
+                        >
+                            Silver
+                        </button>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                        <button
+                            onClick={() => setIsEditProfileOpen(true)}
+                            className="px-4 py-2 rounded-full aether-pill text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-200 hover:text-white"
+                        >
+                            Edit Profile
+                        </button>
+                        <button
+                            onClick={() => setIsArtifactGalleryOpen(true)}
+                            className="px-4 py-2 rounded-full aether-pill text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-200 hover:text-white flex items-center gap-1.5 md:hidden"
+                        >
+                            <Box className="w-3.5 h-3.5" />
+                            <span>Vault</span>
+                        </button>
+                        <button
+                            onClick={() => router.push('/settings')}
+                            className="w-9 h-9 rounded-full aether-pill flex items-center justify-center text-zinc-300 hover:text-white"
+                            title="Settings"
+                        >
+                            <Settings className="w-4 h-4" />
+                        </button>
+                        <button
+                            onClick={handleLogout}
+                            className="w-9 h-9 rounded-full aether-pill flex items-center justify-center text-zinc-400 hover:text-red-400"
+                            title="Log Out"
+                        >
+                            <LogOut className="w-4 h-4" />
+                        </button>
+                    </div>
                 </div>
 
-                {/* Desktop Bio */}
-                <div className="hidden md:block mb-6">
-                    <p className="text-sm text-zinc-300 whitespace-pre-wrap">
-                        {profile?.bio || user?.user_metadata?.bio || ""}
-                    </p>
-                </div>
-
-                {/* Action Buttons - Mobile Only */}
-                <div className="flex gap-2 mb-6 md:hidden">
-                    <button
-                        onClick={() => setIsEditProfileOpen(true)}
-                        className="flex-1 px-4 py-2 bg-zinc-800/80 backdrop-blur-md border border-white/10 hover:border-white/30 hover:bg-zinc-700/80 rounded-lg text-sm font-semibold transition-all active:scale-95"
-                    >
-                        Edit profile
-                    </button>
-                    <button
-                        onClick={() => setIsArtifactGalleryOpen(true)}
-                        className="flex-1 px-4 py-2 bg-zinc-800/80 backdrop-blur-md border border-white/10 hover:border-white/30 hover:bg-zinc-700/80 rounded-lg text-sm font-semibold transition-all active:scale-95 flex items-center justify-center gap-2"
-                    >
-                        <Box className="w-4 h-4" />
-                        Open Vault
-                    </button>
-                    <button
-                        onClick={() => router.push('/settings')}
-                        className="px-3 py-2 bg-zinc-800/80 backdrop-blur-md border border-white/10 hover:border-white/30 hover:bg-zinc-700/80 rounded-lg transition-all active:scale-95"
-                    >
-                        <Settings className="w-5 h-5" />
-                    </button>
-                </div>
-
-                {/* Tab Navigation - Instagram Style with Icons */}
-                <div className="flex border-t border-white/10 mb-1">
+                {/* Recessed Segmented Tab Bar */}
+                <div className="aether-switch-track rounded-full p-1 flex items-center gap-1">
                     <button
                         onClick={() => setActiveTab('artifacts')}
-                        className={`flex-1 flex items-center justify-center gap-2 py-3 md:py-4 text-xs font-semibold uppercase tracking-widest transition-colors relative ${activeTab === 'artifacts' ? 'text-white' : 'text-zinc-500 hover:text-white'}`}
+                        className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-full text-[10px] font-semibold uppercase tracking-[0.16em] transition-all ${activeTab === 'artifacts' ? 'aether-switch-thumb text-white' : 'text-zinc-500 hover:text-zinc-200'}`}
                     >
-                        <Hexagon className="w-5 h-5 md:w-4 md:h-4" />
-                        <span className="hidden md:inline">Vault</span>
-                        {activeTab === 'artifacts' && <div className="absolute top-0 left-0 right-0 h-[1px] bg-white" />}
+                        <Hexagon className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Vault</span>
                     </button>
                     <button
                         onClick={() => setActiveTab('streaks')}
-                        className={`flex-1 flex items-center justify-center gap-2 py-3 md:py-4 text-xs font-semibold uppercase tracking-widest transition-colors relative ${activeTab === 'streaks' ? 'text-white' : 'text-zinc-500 hover:text-white'}`}
+                        className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-full text-[10px] font-semibold uppercase tracking-[0.16em] transition-all ${activeTab === 'streaks' ? 'aether-switch-thumb text-white' : 'text-zinc-500 hover:text-zinc-200'}`}
                     >
-                        <Flame className="w-5 h-5 md:w-4 md:h-4" />
-                        <span className="hidden md:inline">Streaks</span>
-                        {activeTab === 'streaks' && <div className="absolute top-0 left-0 right-0 h-[1px] bg-white" />}
+                        <Flame className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Streaks</span>
                     </button>
                     <button
                         onClick={() => setActiveTab('history')}
-                        className={`flex-1 flex items-center justify-center gap-2 py-3 md:py-4 text-xs font-semibold uppercase tracking-widest transition-colors relative ${activeTab === 'history' ? 'text-white' : 'text-zinc-500 hover:text-white'}`}
+                        className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-full text-[10px] font-semibold uppercase tracking-[0.16em] transition-all ${activeTab === 'history' ? 'aether-switch-thumb text-white' : 'text-zinc-500 hover:text-zinc-200'}`}
                     >
-                        <Calendar className="w-5 h-5 md:w-4 md:h-4" />
-                        <span className="hidden md:inline">History</span>
-                        {activeTab === 'history' && <div className="absolute top-0 left-0 right-0 h-[1px] bg-white" />}
+                        <Calendar className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">History</span>
                     </button>
                     <button
                         onClick={() => setActiveTab('notes')}
-                        className={`flex-1 flex items-center justify-center gap-2 py-3 md:py-4 text-xs font-semibold uppercase tracking-widest transition-colors relative ${activeTab === 'notes' ? 'text-white' : 'text-zinc-500 hover:text-white'}`}
+                        className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-full text-[10px] font-semibold uppercase tracking-[0.16em] transition-all ${activeTab === 'notes' ? 'aether-switch-thumb text-white' : 'text-zinc-500 hover:text-zinc-200'}`}
                     >
-                        <FileText className="w-5 h-5 md:w-4 md:h-4" />
-                        <span className="hidden md:inline">Notes</span>
-                        {activeTab === 'notes' && <div className="absolute top-0 left-0 right-0 h-[1px] bg-white" />}
+                        <FileText className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Notes</span>
                     </button>
                 </div>
 
                 {/* Grid Content */}
                 {activeTab === 'artifacts' && (
-                    <div className="grid grid-cols-3 gap-2 md:gap-4 animate-[fadeIn_0.5s_ease-out]">
+                    <div className="grid grid-cols-3 gap-2.5 md:gap-4 animate-[fadeIn_0.5s_ease-out]">
                         {ARTIFACTS.map((artifact) => {
                             const isUnlocked = unlockedArtifacts.includes(artifact.id);
                             const Icon = ICON_MAP[artifact.icon as keyof typeof ICON_MAP] || Box;
@@ -276,25 +328,20 @@ export default function ProfilePage() {
                             return (
                                 <div
                                     key={artifact.id}
-                                    className={`aspect-square relative group overflow-hidden rounded-xl border transition-all ${isUnlocked
-                                        ? 'bg-zinc-900/50 border-white/10 hover:border-white/20 hover:bg-zinc-800/50 cursor-pointer'
-                                        : 'bg-zinc-900/20 border-white/5 opacity-50 grayscale'
+                                    className={`aspect-square relative group overflow-hidden rounded-[22px] border transition-all ${isUnlocked
+                                        ? 'aether-card hover:border-white/25 cursor-pointer'
+                                        : 'bg-[#09090b] border-white/[0.05] opacity-45 grayscale'
                                         }`}
-                                    onClick={() => {
-                                        if (isUnlocked) {
-                                            // Optional: Open detail view or something
-                                        }
-                                    }}
                                 >
                                     <div className="absolute inset-0 flex flex-col items-center justify-center p-2">
                                         <div
-                                            className={`w-8 h-8 md:w-12 md:h-12 rounded-full flex items-center justify-center mb-1 md:mb-2 transition-transform group-hover:scale-110 ${isUnlocked ? 'bg-black/50 shadow-lg' : 'bg-white/5'
+                                            className={`w-9 h-9 md:w-12 md:h-12 rounded-full flex items-center justify-center mb-1.5 transition-transform group-hover:scale-110 ${isUnlocked ? 'aether-pill' : 'bg-white/[0.03]'
                                                 }`}
-                                            style={isUnlocked ? { boxShadow: `0 0 20px ${artifact.color}40`, color: artifact.color } : {}}
+                                            style={isUnlocked ? { boxShadow: `0 0 20px ${artifact.color}35`, color: artifact.color } : {}}
                                         >
-                                            <Icon className="w-4 h-4 md:w-6 md:h-6" />
+                                            <Icon className="w-4 h-4 md:w-5 md:h-5" />
                                         </div>
-                                        <span className={`text-[10px] md:text-xs font-bold text-center truncate w-full px-1 ${isUnlocked ? 'text-zinc-300' : 'text-zinc-600'}`}>
+                                        <span className={`text-[9px] md:text-[10px] uppercase tracking-[0.14em] font-semibold text-center truncate w-full px-1 ${isUnlocked ? 'text-zinc-200' : 'text-zinc-600'}`}>
                                             {artifact.name}
                                         </span>
                                     </div>
@@ -320,33 +367,33 @@ export default function ProfilePage() {
                 )}
 
                 {activeTab === 'streaks' && (
-                    <div className="py-12 text-center animate-[fadeIn_0.5s_ease-out]">
-                        <div className="inline-block p-6 rounded-full bg-zinc-900 mb-4">
-                            <Flame className="w-12 h-12 text-zinc-700" />
+                    <div className="aether-card rounded-[28px] p-8 text-center animate-[fadeIn_0.5s_ease-out]">
+                        <div className="w-14 h-14 mx-auto rounded-full aether-pill flex items-center justify-center mb-4">
+                            <Flame className="w-6 h-6 text-zinc-300" />
                         </div>
-                        <h3 className="text-xl font-bold mb-2">Active Streaks</h3>
-                        <p className="text-zinc-500 text-sm mb-8">Detailed streak visualization coming soon.</p>
-                        <div className="grid grid-cols-2 gap-4 max-w-sm mx-auto">
-                            <div className="bg-zinc-900/50 p-6 rounded-xl col-span-2">
-                                <div className="text-3xl font-bold text-white mb-1">{totalEntries}</div>
-                                <div className="text-xs text-zinc-500 uppercase tracking-widest">Total Entries</div>
+                        <h3 className="text-2xl font-editorial mb-1">Active Streaks</h3>
+                        <p className="text-zinc-500 text-xs mb-8">Chronicle of sustained effort.</p>
+                        <div className="grid grid-cols-2 gap-3 max-w-sm mx-auto">
+                            <div className="bg-white/[0.02] border border-white/[0.07] p-5 rounded-[20px] col-span-2">
+                                <div className="text-3xl font-light text-white mb-1 tabular-nums">{totalEntries}</div>
+                                <div className="aether-label text-zinc-500">Total Entries</div>
                             </div>
-                            <div className="bg-zinc-900/50 p-6 rounded-xl">
-                                <div className="text-3xl font-bold text-white mb-1">
-                                    {profileStreakMode === 'combined' ? calculateAverageStreak() : getStreakForDate(new Date().toISOString().split('T')[0], defaultFilterTaskId)}
+                            <div className="bg-white/[0.02] border border-white/[0.07] p-5 rounded-[20px]">
+                                <div className="text-3xl font-light text-white mb-1 tabular-nums">
+                                    {displayStreak}
                                 </div>
-                                <div className="text-xs text-zinc-500 uppercase tracking-widest">{profileStreakMode === 'combined' ? 'Avg Streak' : 'Pinned'}</div>
+                                <div className="aether-label text-zinc-500">{profileStreakMode === 'combined' ? 'Avg Streak' : 'Pinned'}</div>
                             </div>
-                            <div className="bg-zinc-900/50 p-6 rounded-xl">
-                                <div className="text-3xl font-bold text-white mb-1">{consistencyScore}%</div>
-                                <div className="text-xs text-zinc-500 uppercase tracking-widest">Consistency</div>
+                            <div className="bg-white/[0.02] border border-white/[0.07] p-5 rounded-[20px]">
+                                <div className="text-3xl font-light text-white mb-1 tabular-nums">{consistencyScore}%</div>
+                                <div className="aether-label text-zinc-500">Consistency</div>
                             </div>
                         </div>
                     </div>
                 )}
 
                 {activeTab === 'history' && (
-                    <div className="space-y-6 animate-[fadeIn_0.5s_ease-out]">
+                    <div className="space-y-5 animate-[fadeIn_0.5s_ease-out]">
                         {historyDates.length > 0 ? historyDates.slice(0, 30).map(date => {
                             const dayRecords = records[date].sort((a, b) => {
                                 if (a.timestamp && b.timestamp) return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
@@ -354,17 +401,17 @@ export default function ProfilePage() {
                             });
 
                             return (
-                                <div key={date} className="bg-zinc-900/30 rounded-xl overflow-hidden border border-white/5">
-                                    <div className="px-4 py-3 bg-white/5 flex items-center justify-between border-b border-white/5">
-                                        <div className="font-semibold text-white text-sm">
+                                <div key={date} className="aether-card rounded-[24px] overflow-hidden">
+                                    <div className="px-5 py-3.5 border-b border-white/[0.07] flex items-center justify-between">
+                                        <div className="font-editorial text-lg text-white">
                                             {new Date(date).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
                                         </div>
-                                        <div className="text-xs text-zinc-500 font-mono">
+                                        <div className="text-[10px] text-zinc-500 font-mono uppercase tracking-[0.16em]">
                                             {dayRecords.length} entries
                                         </div>
                                     </div>
 
-                                    <div className="divide-y divide-white/5">
+                                    <div className="divide-y divide-white/[0.06]">
                                         {dayRecords.map((record, i) => {
                                             const task = tasks.find(t => t.id === record.taskId);
                                             const timeStr = record.timestamp
@@ -372,37 +419,36 @@ export default function ProfilePage() {
                                                 : 'Completed';
 
                                             return (
-                                                <div key={i} className="flex items-center gap-4 p-4 hover:bg-white/5 transition-colors">
-                                                    {/* Task Color Indicator */}
+                                                <div key={i} className="flex items-center gap-4 px-5 py-3.5 hover:bg-white/[0.025] transition-colors">
                                                     <div
-                                                        className="w-2 h-10 rounded-full shrink-0"
+                                                        className="w-1.5 h-8 rounded-full shrink-0"
                                                         style={{ backgroundColor: task?.color || '#555' }}
                                                     />
 
                                                     <div className="flex-1 min-w-0">
-                                                        <div className="flex items-center justify-between mb-1">
-                                                            <h4 className="font-medium text-white truncate pr-2">
+                                                        <div className="flex items-center justify-between mb-0.5">
+                                                            <h4 className="font-medium text-sm text-white truncate pr-2">
                                                                 {task?.name || 'Unknown Task'}
                                                             </h4>
-                                                            <span className="text-xs text-zinc-500 font-mono shrink-0">
+                                                            <span className="text-[10px] text-zinc-500 font-mono shrink-0">
                                                                 {timeStr}
                                                             </span>
                                                         </div>
 
-                                                        <div className="flex items-center gap-3 text-xs text-zinc-400">
+                                                        <div className="flex items-center gap-3 text-[11px] text-zinc-400">
                                                             {record.value !== undefined && (
-                                                                <span className="bg-zinc-800 px-2 py-0.5 rounded text-zinc-300">
-                                                                    Value: {record.value} {task?.metricConfig?.unit}
+                                                                <span className="font-mono text-zinc-300">
+                                                                    {record.value} {task?.metricConfig?.unit}
                                                                 </span>
                                                             )}
                                                             {record.intensity !== null && record.intensity !== undefined && (
                                                                 <div className="flex items-center gap-1">
                                                                     <Flame className="w-3 h-3 text-orange-500" />
-                                                                    <span>Intensity: {record.intensity}</span>
+                                                                    <span>Intensity {record.intensity}</span>
                                                                 </div>
                                                             )}
                                                             {!record.value && record.intensity === null && (
-                                                                <span>Task Completed</span>
+                                                                <span>Completed</span>
                                                             )}
                                                         </div>
                                                     </div>
@@ -413,7 +459,7 @@ export default function ProfilePage() {
                                 </div>
                             );
                         }) : (
-                            <div className="text-center py-12 text-zinc-500 text-sm">
+                            <div className="aether-card rounded-[24px] text-center py-12 text-zinc-500 text-sm">
                                 No history recorded yet. The void awaits your actions.
                             </div>
                         )}
@@ -421,12 +467,12 @@ export default function ProfilePage() {
                 )}
 
                 {activeTab === 'notes' && (
-                    <div className="py-12 text-center animate-[fadeIn_0.5s_ease-out]">
-                        <div className="inline-block p-6 rounded-full bg-zinc-900 mb-4">
-                            <FileText className="w-12 h-12 text-zinc-700" />
+                    <div className="aether-card rounded-[28px] py-12 text-center animate-[fadeIn_0.5s_ease-out]">
+                        <div className="w-14 h-14 mx-auto rounded-full aether-pill flex items-center justify-center mb-4">
+                            <FileText className="w-6 h-6 text-zinc-300" />
                         </div>
-                        <h3 className="text-xl font-bold mb-2">Notes</h3>
-                        <p className="text-zinc-500 text-sm">Your personal notes will appear here.</p>
+                        <h3 className="text-2xl font-editorial mb-1">Notes</h3>
+                        <p className="text-zinc-500 text-xs">Your personal notes are archived in the Notes section.</p>
                     </div>
                 )}
 

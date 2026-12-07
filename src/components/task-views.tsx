@@ -27,19 +27,27 @@ export function TaskViews() {
     return (
         <div className="space-y-4">
             <div className="flex justify-end mb-2">
-                <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-full p-1 flex gap-1 shadow-lg">
+                <div className="aether-switch-track rounded-full p-1 flex gap-1">
                     <button
                         onClick={() => toggleView('standard')}
-                        className={`px-3 py-1.5 rounded-full flex items-center gap-2 text-xs font-semibold transition-all ${viewMode === 'standard' ? 'bg-white/20 text-white shadow-md' : 'text-zinc-400 hover:text-white hover:bg-white/10'}`}
+                        className={`px-3.5 py-1.5 rounded-full flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] transition-all ${
+                            viewMode === 'standard'
+                                ? 'aether-switch-thumb text-white'
+                                : 'text-zinc-500 hover:text-zinc-200'
+                        }`}
                     >
-                        <LayoutGrid className="w-4 h-4" />
+                        <LayoutGrid className="w-3.5 h-3.5" />
                         <span className="hidden sm:inline">Overview</span>
                     </button>
                     <button
                         onClick={() => toggleView('checklist')}
-                        className={`px-3 py-1.5 rounded-full flex items-center gap-2 text-xs font-semibold transition-all ${viewMode === 'checklist' ? 'bg-accent/20 text-accent shadow-[0_0_10px_rgba(52,211,153,0.2)] border border-accent/30' : 'text-zinc-400 hover:text-white hover:bg-white/10'}`}
+                        className={`px-3.5 py-1.5 rounded-full flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] transition-all ${
+                            viewMode === 'checklist'
+                                ? 'aether-switch-thumb text-accent border-accent/40'
+                                : 'text-zinc-500 hover:text-zinc-200'
+                        }`}
                     >
-                        <ListChecks className="w-4 h-4" />
+                        <ListChecks className="w-3.5 h-3.5" />
                         <span className="hidden sm:inline">Checklist</span>
                     </button>
                 </div>

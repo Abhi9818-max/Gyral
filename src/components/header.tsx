@@ -106,137 +106,153 @@ export function Header() {
     return `Day ${currentStreak}${contextLabel} • Heat: ${streakStrength.toFixed(1)} (${getStrengthLabel()})`;
   };
 
+  const formattedTopDate = new Date().toLocaleDateString('en-US', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  }).toUpperCase();
+
   return (
     <>
-      <header className={`${isHome ? 'flex' : 'hidden md:flex'} items-center justify-between px-4 md:px-6 py-3 md:py-4 border-b border-white/10 bg-black/90 backdrop-blur-3xl fixed top-0 w-full z-50 shadow-[0_4px_30px_rgba(0,0,0,0.8)] transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] transform-gpu ${isVisible ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0'}`}>
-        <div className="flex items-center relative group cursor-pointer">
-          <Link href="/dashboard" className="relative flex items-center">
-            <span className="text-lg md:text-2xl font-light tracking-[0.4em] text-white/90 hover:text-white transition-all duration-500 uppercase">
+      <header className={`${isHome ? 'flex' : 'hidden md:flex'} items-center justify-between px-4 md:px-8 py-3.5 border-b border-white/[0.07] bg-black/80 backdrop-blur-2xl fixed top-0 w-full z-50 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] transform-gpu ${isVisible ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0'}`}>
+        <div className="flex items-center gap-3 relative group cursor-pointer">
+          <Link href="/dashboard" className="relative flex items-center gap-3">
+            <span className="text-lg md:text-2xl font-light tracking-[0.38em] text-white/95 hover:text-white transition-all duration-500 uppercase">
               GYRAL
             </span>
           </Link>
+          <span className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1 rounded-full aether-pill text-[10px] font-mono tracking-[0.18em] text-zinc-400">
+            <span className="text-white/70">✦</span>
+            <span>N° {String(currentStreak).padStart(2, '0')}</span>
+            <span className="text-white/25">·</span>
+            <span>{formattedTopDate}</span>
+          </span>
         </div>
 
-        <div className="flex items-center gap-2 md:gap-4">
-          {/* Streak Indicator - Always Visible */}
-          <div className="flex items-center gap-1.5 px-2 md:px-3 py-1.5 rounded-full bg-white/5 border border-white/10 relative group cursor-help hover:border-white/20 transition-colors">
+        <div className="flex items-center gap-2.5 md:gap-3">
+          {/* Streak Indicator - Obsidian Glass Pill */}
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full aether-pill relative group cursor-help">
             <Flame
-              className={`w-3 h-3 md:w-4 md:h-4 transition-all duration-500 ${getFlameColor()} ${getFlameAnimation()}`}
+              className={`w-3.5 h-3.5 md:w-4 md:h-4 transition-all duration-500 ${getFlameColor()} ${getFlameAnimation()}`}
               fill={currentStreak > 0 ? "currentColor" : "none"}
             />
-            <span className={`text-xs md:text-sm font-bold font-mono ${currentStreak > 0 ? 'text-white' : 'text-muted-foreground'}`}>
+            <span className={`text-xs md:text-sm font-semibold font-mono tabular-nums ${currentStreak > 0 ? 'text-white' : 'text-zinc-500'}`}>
               {currentStreak}
             </span>
             {currentStreak > 0 && (
-              <span className="hidden sm:inline text-[10px] font-bold text-muted-foreground ml-1 border-l border-white/10 pl-2 uppercase tracking-wider">
+              <span className="hidden sm:inline text-[9px] font-semibold text-zinc-400 ml-1 border-l border-white/10 pl-2 uppercase tracking-[0.18em]">
                 {getStrengthLabel()}
               </span>
             )}
-            <div className="absolute top-full right-0 mt-2 bg-black border border-white/20 text-xs text-white px-3 py-1.5 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50 shadow-xl">
+            <div className="absolute top-full right-0 mt-2.5 bg-[#0a0a0c] border border-white/15 text-[11px] text-zinc-200 px-3 py-1.5 rounded-full opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50 shadow-2xl">
               {getTooltipText()}
             </div>
           </div>
 
-          {/* Nox Balance Indicator - Always Visible */}
+          {/* Nox Balance Indicator - Obsidian Glass Pill with Amber Accent */}
           <div 
             onClick={() => router.push('/bank')}
-            className="flex items-center gap-1.5 px-2 md:px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 hover:border-amber-500/35 transition-colors cursor-pointer group select-none"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full aether-pill border-amber-500/20 hover:border-amber-400/40 cursor-pointer group select-none"
             title="Nox Balance (Iron Bank)"
           >
-            <Coins className="w-3.5 h-3.5 text-amber-500 animate-[pulse_2s_infinite]" />
-            <span className="text-xs md:text-sm font-bold font-mono text-amber-400">
-              {noxBalance} Nox
+            <Coins className="w-3.5 h-3.5 text-amber-400" />
+            <span className="text-xs md:text-sm font-semibold font-mono tabular-nums text-amber-400">
+              {noxBalance} <span className="text-[10px] tracking-[0.15em] uppercase text-amber-400/75">Nox</span>
             </span>
           </div>
 
-          {/* Universal Menu Button */}
+          {/* Universal Circular Glass Menu Button */}
           <button
-            className={`w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white transition-all border border-transparent hover:border-white/20 relative ${currentFaction ? 'p-1' : ''}`}
+            className={`w-10 h-10 rounded-full aether-pill flex items-center justify-center text-zinc-300 hover:text-white relative ${currentFaction ? 'p-1' : ''}`}
             onClick={() => {
               const defaultNavKeys: NavItemKey[] = ['world', 'bank', 'goals'];
               const activeNavKeys = (navPreferences && navPreferences.length > 0) ? navPreferences : defaultNavKeys;
               const isPinned = (key: NavItemKey) => activeNavKeys.includes(key);
 
+              const rowClass = "w-full flex items-center gap-3 px-4 py-3 border-b border-white/[0.06] hover:bg-white/[0.04] transition-all text-left relative";
               const buttonsHtml = [
-                !isPinned('messages') ? `<button id="messages-btn" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all text-left relative">
-                  <span>💬</span>
-                  <span class="text-white font-medium">Messages</span>
-                  ${unreadCount > 0 ? `<span class="ml-auto w-5 h-5 bg-blue-500 text-white text-xs font-bold rounded-full flex items-center justify-center">${unreadCount > 9 ? '9+' : unreadCount}</span>` : ''}
+                !isPinned('messages') ? `<button id="messages-btn" class="${rowClass}">
+                  <span class="text-sm opacity-80">💬</span>
+                  <span class="text-xs font-medium tracking-[0.14em] uppercase text-zinc-200">Messages</span>
+                  ${unreadCount > 0 ? `<span class="ml-auto px-2 py-0.5 bg-blue-500/20 border border-blue-400/40 text-blue-300 text-[10px] font-mono font-bold rounded-full">${unreadCount > 9 ? '9+' : unreadCount}</span>` : ''}
                 </button>` : '',
-                `<button id="friend-requests-btn" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all text-left relative">
-                  <svg class="w-5 h-5 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
-                  <span class="text-white font-medium">Friend Requests</span>
-                  ${friendRequestCount > 0 ? `<span class="ml-auto w-5 h-5 bg-purple-500 text-white text-xs font-bold rounded-full flex items-center justify-center">${friendRequestCount > 9 ? '9+' : friendRequestCount}</span>` : ''}
+                `<button id="friend-requests-btn" class="${rowClass}">
+                  <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                  <span class="text-xs font-medium tracking-[0.14em] uppercase text-zinc-200">Friend Requests</span>
+                  ${friendRequestCount > 0 ? `<span class="ml-auto px-2 py-0.5 bg-purple-500/20 border border-purple-400/40 text-purple-300 text-[10px] font-mono font-bold rounded-full">${friendRequestCount > 9 ? '9+' : friendRequestCount}</span>` : ''}
                 </button>`,
-                `<button id="faction-btn" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all text-left">
-                   <span class="text-white">🚩</span>
-                   <span class="text-white font-medium">House</span>
+                `<button id="faction-btn" class="${rowClass}">
+                   <span class="text-sm opacity-80">🚩</span>
+                   <span class="text-xs font-medium tracking-[0.14em] uppercase text-zinc-200">House</span>
                 </button>`,
-                !isPinned('bank') ? `<button id="bank-btn" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all text-left">
-                  <span class="text-yellow-500">💰</span>
-                  <span class="text-white font-medium">Bank</span>
+                !isPinned('bank') ? `<button id="bank-btn" class="${rowClass}">
+                  <span class="text-sm text-amber-400">💰</span>
+                  <span class="text-xs font-medium tracking-[0.14em] uppercase text-zinc-200">Bank</span>
                 </button>` : '',
-                !isPinned('chat') ? `<button id="chat-rooms-btn" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all text-left">
-                  <span class="text-sky-400">💬</span>
-                  <span class="text-white font-medium">Chat Rooms</span>
+                !isPinned('chat') ? `<button id="chat-rooms-btn" class="${rowClass}">
+                  <span class="text-sm text-sky-400">💬</span>
+                  <span class="text-xs font-medium tracking-[0.14em] uppercase text-zinc-200">Chat Rooms</span>
                 </button>` : '',
-                !isPinned('world') ? `<button id="world-nav-btn" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all text-left">
-                  <span>🌍</span>
-                  <span class="text-white font-medium">World</span>
+                !isPinned('world') ? `<button id="world-nav-btn" class="${rowClass}">
+                  <span class="text-sm opacity-80">🌍</span>
+                  <span class="text-xs font-medium tracking-[0.14em] uppercase text-zinc-200">World</span>
                 </button>` : '',
-                !isPinned('memento') ? `<button id="memento-nav-btn" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all text-left">
-                  <span>💀</span>
-                  <span class="text-white font-medium">Memento</span>
+                !isPinned('memento') ? `<button id="memento-nav-btn" class="${rowClass}">
+                  <span class="text-sm opacity-80">💀</span>
+                  <span class="text-xs font-medium tracking-[0.14em] uppercase text-zinc-200">Memento</span>
                 </button>` : '',
-                (!isPinned('pacts') && !isPinned('citadel')) ? `<button id="pacts-btn" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all text-left">
-                  <span>📜</span>
-                  <span class="text-white font-medium">Pacts</span>
+                (!isPinned('pacts') && !isPinned('citadel')) ? `<button id="pacts-btn" class="${rowClass}">
+                  <span class="text-sm opacity-80">📜</span>
+                  <span class="text-xs font-medium tracking-[0.14em] uppercase text-zinc-200">Pacts</span>
                 </button>` : '',
-                `<button id="import-timetable-btn" class="w-full flex items-center gap-3 p-3 rounded-xl bg-accent/10 hover:bg-accent/20 border border-accent/20 hover:border-accent/40 transition-all text-left">
-                  <span>✨</span>
-                  <span class="text-accent font-medium">Import AI Timetable</span>
+                `<button id="import-timetable-btn" class="${rowClass} bg-accent/[0.06] hover:bg-accent/[0.12]">
+                  <span class="text-sm">✨</span>
+                  <span class="text-xs font-semibold tracking-[0.14em] uppercase text-accent">Import AI Timetable</span>
                 </button>`,
-                !isPinned('goals') ? `<button id="goals-nav-btn" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all text-left">
-                  <span>🎯</span>
-                  <span class="text-white font-medium">Goals</span>
+                !isPinned('goals') ? `<button id="goals-nav-btn" class="${rowClass}">
+                  <span class="text-sm opacity-80">🎯</span>
+                  <span class="text-xs font-medium tracking-[0.14em] uppercase text-zinc-200">Goals</span>
                 </button>` : '',
-                !isPinned('bucket') ? `<button id="bucket-list-nav-btn" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all text-left">
-                  <span>📝</span>
-                  <span class="text-white font-medium">Bucket List</span>
+                !isPinned('bucket') ? `<button id="bucket-list-nav-btn" class="${rowClass}">
+                  <span class="text-sm opacity-80">📝</span>
+                  <span class="text-xs font-medium tracking-[0.14em] uppercase text-zinc-200">Bucket List</span>
                 </button>` : '',
-                !isPinned('notes') ? `<button id="notes-nav-btn" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all text-left">
-                  <span>📋</span>
-                  <span class="text-white font-medium">Notes</span>
+                !isPinned('notes') ? `<button id="notes-nav-btn" class="${rowClass}">
+                  <span class="text-sm opacity-80">📋</span>
+                  <span class="text-xs font-medium tracking-[0.14em] uppercase text-zinc-200">Notes</span>
                 </button>` : '',
-                `<button id="habits-btn" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all text-left">
-                  <span>➕</span>
-                  <span class="text-white font-medium">Manage Habits</span>
+                `<button id="habits-btn" class="${rowClass}">
+                  <span class="text-sm opacity-80">➕</span>
+                  <span class="text-xs font-medium tracking-[0.14em] uppercase text-zinc-200">Manage Habits</span>
                 </button>`,
-                `<button id="daily-review-btn" class="w-full flex items-center gap-3 p-3 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 hover:border-indigo-500/40 transition-all text-left">
-                  <span>🌙</span>
-                  <span class="text-indigo-300 font-medium">Daily Review</span>
+                `<button id="daily-review-btn" class="${rowClass}">
+                  <span class="text-sm opacity-80">🌙</span>
+                  <span class="text-xs font-medium tracking-[0.14em] uppercase text-indigo-300">Daily Review</span>
                 </button>`,
-                `<button id="settings-nav-btn" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all text-left">
-                  <span>⚙️</span>
-                  <span class="text-white font-medium">Settings</span>
+                `<button id="settings-nav-btn" class="${rowClass}">
+                  <span class="text-sm opacity-80">⚙️</span>
+                  <span class="text-xs font-medium tracking-[0.14em] uppercase text-zinc-200">Settings</span>
                 </button>`,
-                `<button id="logout-btn" class="w-full flex items-center gap-3 p-3 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 hover:border-red-500/30 transition-all text-left">
-                  <svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
-                  <span class="text-red-400 font-medium">Logout</span>
+                `<button id="logout-btn" class="w-full flex items-center gap-3 px-4 py-3 hover:bg-red-500/10 transition-all text-left">
+                  <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                  <span class="text-xs font-medium tracking-[0.14em] uppercase text-red-400">Logout</span>
                 </button>`
               ].filter(Boolean).join('');
 
               const menuDiv = document.createElement('div');
-              menuDiv.className = 'fixed inset-0 bg-black/80 backdrop-blur-sm z-[60] animate-in fade-in duration-200';
+              menuDiv.className = 'fixed inset-0 bg-black/80 backdrop-blur-md z-[60] animate-in fade-in duration-200';
               menuDiv.innerHTML = `
-                <div class="absolute top-20 right-4 bg-zinc-900/95 backdrop-blur-xl border border-white/10 rounded-2xl w-64 max-h-[70vh] overflow-y-auto shadow-2xl">
-                  <div class="flex items-center justify-between px-4 py-3 border-b border-white/10">
-                    <h3 class="text-lg font-bold text-white">Features</h3>
-                    <button id="close-menu" class="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white transition-all">
-                      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                <div class="absolute top-20 right-4 md:right-8 aether-card rounded-[28px] w-72 max-h-[72vh] overflow-y-auto">
+                  <div class="flex items-center justify-between px-5 py-4 border-b border-white/[0.08]">
+                    <div>
+                      <span class="block text-[9px] font-mono tracking-[0.22em] uppercase text-zinc-500">INDEX</span>
+                      <h3 class="font-editorial text-xl text-white leading-tight">Directory</h3>
+                    </div>
+                    <button id="close-menu" class="w-8 h-8 rounded-full aether-pill flex items-center justify-center text-zinc-400 hover:text-white transition-all">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                     </button>
                   </div>
-                  <div class="p-3 space-y-2">
+                  <div class="py-1">
                     ${buttonsHtml}
                   </div>
                 </div>

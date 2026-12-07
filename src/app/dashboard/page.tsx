@@ -14,30 +14,47 @@ import { HomeModals } from "@/components/home-modals";
 import { useUserData } from "@/context/user-data-context";
 
 export default function Home() {
-  const { hasAchievementToday, isLoaded } = useUserData();
+  const { hasAchievementToday, isLoaded, currentStreak } = useUserData();
   const quote = getQuoteOfTheDay();
   const simpleQuote = getSimpleQuoteOfTheDay();
   
   const showPhilosophical = isLoaded && hasAchievementToday;
   const activeQuote = showPhilosophical ? quote : simpleQuote;
+  const dateBadge = new Date().toLocaleDateString('en-US', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  }).toUpperCase();
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col relative">
+      {/* Subtle Top Obsidian Atmospheric Vignette */}
+      <div className="pointer-events-none fixed inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_75%_55%_at_50%_-15%,rgba(255,255,255,0.055),transparent)] z-0" />
+
       <Header />
-      <main className="flex-1 p-4 md:p-8 pt-24 md:pt-28 max-w-7xl mx-auto w-full space-y-6 md:space-y-8 pb-20 md:pb-8">
+      <main className="relative z-10 flex-1 p-4 md:p-8 pt-24 md:pt-28 max-w-6xl mx-auto w-full space-y-6 md:space-y-8 pb-28 md:pb-12">
         <LongTermReminders />
 
-        <div className="text-center py-4 md:py-6 max-w-4xl mx-auto relative group">
-          <div className="absolute inset-0 bg-accent/5 blur-[80px] rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-1000" />
+        <div className="text-center py-4 md:py-7 max-w-3xl mx-auto relative group">
+          <div className="mb-5 flex justify-center">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full aether-pill text-[10px] font-mono tracking-[0.2em] uppercase text-zinc-400">
+              <span className="text-accent">✦</span>
+              <span>N° {String(currentStreak).padStart(2, '0')}</span>
+              <span className="text-white/20">·</span>
+              <span>{dateBadge}</span>
+            </span>
+          </div>
+
           <blockquote className="relative z-10">
-            <p className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-serif italic text-transparent bg-clip-text bg-gradient-to-r from-white via-white/80 to-white/60 leading-relaxed drop-shadow-[0_0_10px_rgba(255,255,255,0.2)] animate-[fadeInUp_1s_ease-out] px-4">
-              &quot;{activeQuote.text}&quot;
+            <p className="font-editorial italic text-2xl sm:text-3xl md:text-4xl text-white/95 leading-[1.25] tracking-tight animate-[fadeInUp_0.9s_ease-out] px-2">
+              &ldquo;{activeQuote.text}&rdquo;
             </p>
-            <footer className="mt-4 flex items-center justify-end gap-3 opacity-0 animate-[fadeInUp_1s_ease-out_0.5s_forwards] px-4">
-              <div className="h-[1px] w-8 md:w-12 bg-gradient-to-r from-transparent to-accent/50" />
-              <cite className="not-italic text-xs md:text-sm text-muted-foreground font-medium tracking-wider">
-                — {activeQuote.author}{activeQuote.source && <>, <span className="text-accent/80">{activeQuote.source}</span></>}
+            <footer className="mt-5 flex items-center justify-center gap-3 opacity-0 animate-[fadeInUp_0.9s_ease-out_0.35s_forwards] px-4">
+              <div className="h-px w-8 bg-white/15" />
+              <cite className="not-italic text-[10px] md:text-[11px] uppercase tracking-[0.22em] text-zinc-400 font-medium">
+                {activeQuote.author}{activeQuote.source && <span className="text-accent/85"> · {activeQuote.source}</span>}
               </cite>
+              <div className="h-px w-8 bg-white/15" />
             </footer>
           </blockquote>
         </div>
@@ -48,7 +65,7 @@ export default function Home() {
           <TaskViews />
         </div>
 
-        <div className="pt-6 md:pt-8 space-y-6">
+        <div className="pt-4 md:pt-6 space-y-6">
           <VowWidget />
           <HydrationWidget />
           <WeeklyProgress />
