@@ -107,12 +107,12 @@ export function PactWidget() {
                 <div className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent pointer-events-none" />
 
                 {/* Header Section */}
-                <div className="flex justify-between items-start mb-6 pb-5 border-b border-white/[0.08]">
-                    <div>
+                <div className="flex justify-between items-start gap-3 mb-5 sm:mb-6 pb-4 sm:pb-5 border-b border-white/[0.08]">
+                    <div className="min-w-0">
                         <span className="aether-label text-zinc-500 block mb-1.5">
                             {isToday ? 'Active Pacts' : selectedDate}
                         </span>
-                        <h2 className="text-3xl md:text-4xl font-editorial text-white tracking-tight flex items-center gap-2 leading-none">
+                        <h2 className="text-2xl sm:text-3xl md:text-4xl font-editorial text-white tracking-tight flex items-center gap-2 leading-none">
                             {displayDate}&apos;s Pacts
                         </h2>
                         <p className="text-zinc-500 font-medium text-xs mt-2">
@@ -127,7 +127,7 @@ export function PactWidget() {
                     </div>
 
                     {/* Controls Group */}
-                    <div className="flex items-center gap-2.5 md:gap-3">
+                    <div className="flex items-center gap-1.5 sm:gap-2.5 md:gap-3 shrink-0">
 
                         {/* Hidden (but layout-present) Date Input for positioning */}
                         <div className="relative">
@@ -142,7 +142,7 @@ export function PactWidget() {
                             {/* Calendar Button */}
                             <button
                                 onClick={() => dateInputRef.current?.showPicker()}
-                                className="w-10 h-10 rounded-full aether-pill flex items-center justify-center text-zinc-400 hover:text-white"
+                                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full aether-pill flex items-center justify-center text-zinc-400 hover:text-white"
                                 title="Select Date"
                             >
                                 <CalendarIcon className="w-4 h-4" />
@@ -153,7 +153,7 @@ export function PactWidget() {
                         {!showInput && (
                             <button
                                 onClick={() => setIsAdding(true)}
-                                className="w-10 h-10 rounded-full aether-pill flex items-center justify-center text-zinc-300 hover:text-white"
+                                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full aether-pill flex items-center justify-center text-zinc-300 hover:text-white"
                                 title="Add Pact"
                             >
                                 <Plus className="w-4 h-4" />
@@ -161,7 +161,7 @@ export function PactWidget() {
                         )}
 
                         {/* Precision Tick-Mark Circular Progress Dial */}
-                        <div className="relative w-13 h-13 flex items-center justify-center">
+                        <div className="relative w-11 h-11 sm:w-13 sm:h-13 flex items-center justify-center shrink-0">
                             <svg className="w-full h-full -rotate-90" viewBox="0 0 52 52">
                                 {Array.from({ length: 24 }).map((_, i) => {
                                     const angle = (i / 24) * 2 * Math.PI;
@@ -208,20 +208,20 @@ export function PactWidget() {
 
                 {/* Input Form with Sub-Task Steps Option */}
                 {showInput && (
-                    <form onSubmit={handleAddPact} className="mb-6 bg-[#09090c] border border-white/[0.12] rounded-[22px] p-4 space-y-3 animate-[fadeIn_0.3s_ease-out] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
-                        <div className="flex items-center gap-2">
+                    <form onSubmit={handleAddPact} className="mb-6 bg-[#09090c] border border-white/[0.12] rounded-[22px] p-3.5 sm:p-4 space-y-3 animate-[fadeIn_0.3s_ease-out] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                             <input
                                 type="text"
                                 value={newPactText}
                                 onChange={(e) => setNewPactText(e.target.value)}
                                 placeholder={`Add a pact for ${displayDate}...`}
                                 autoFocus={isAdding}
-                                className="flex-1 bg-black/70 border border-white/[0.1] rounded-full px-4 py-2.5 text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/30 transition-all text-sm font-medium"
+                                className="flex-1 min-w-0 w-full bg-black/70 border border-white/[0.1] rounded-full px-4 py-2.5 text-white placeholder:text-zinc-600 focus:outline-none focus:border-white/30 transition-all text-sm font-medium"
                             />
                             <button
                                 type="submit"
                                 disabled={!newPactText.trim()}
-                                className="px-4 py-2.5 bg-white text-black font-bold rounded-full text-[11px] uppercase tracking-[0.14em] disabled:opacity-40 transition-all hover:scale-[1.02] flex items-center gap-1.5 shrink-0 shadow-md"
+                                className="px-4 py-2.5 bg-white text-black font-bold rounded-full text-[11px] uppercase tracking-[0.14em] disabled:opacity-40 transition-all hover:scale-[1.02] flex items-center justify-center gap-1.5 shrink-0 shadow-md"
                             >
                                 <Plus className="w-3.5 h-3.5" />
                                 <span>Seal Pact</span>
@@ -272,7 +272,7 @@ export function PactWidget() {
                                         value={newSubTaskStepText}
                                         onChange={(e) => setNewSubTaskStepText(e.target.value)}
                                         placeholder="Add sub-task step (e.g. 10 Warmup Laps)..."
-                                        className="flex-1 bg-black/60 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-orange-500/40"
+                                        className="flex-1 min-w-0 bg-black/60 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-orange-500/40"
                                         onKeyDown={(e) => {
                                             if (e.key === 'Enter') {
                                                 e.preventDefault();
@@ -292,7 +292,7 @@ export function PactWidget() {
                                             }
                                         }}
                                         disabled={!newSubTaskStepText.trim()}
-                                        className="px-3 py-1.5 bg-orange-500/20 hover:bg-orange-500/30 border border-orange-500/30 text-orange-300 font-bold rounded-xl text-xs disabled:opacity-40"
+                                        className="px-3 py-1.5 bg-orange-500/20 hover:bg-orange-500/30 border border-orange-500/30 text-orange-300 font-bold rounded-xl text-xs disabled:opacity-40 shrink-0"
                                     >
                                         + Step
                                     </button>
@@ -335,7 +335,7 @@ export function PactWidget() {
                                                 type="text"
                                                 value={editPactTitle}
                                                 onChange={(e) => setEditPactTitle(e.target.value)}
-                                                className="flex-1 bg-black/50 border border-white/20 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500/50"
+                                                className="flex-1 min-w-0 bg-black/50 border border-white/20 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-orange-500/50"
                                             />
                                             <button
                                                 onClick={() => {
@@ -343,7 +343,7 @@ export function PactWidget() {
                                                         updatePactText(pact.id, selectedDate, editPactTitle.trim());
                                                     }
                                                 }}
-                                                className="px-3 py-2 bg-white/10 hover:bg-white/20 text-white font-bold text-xs rounded-xl border border-white/20 transition-all"
+                                                className="px-3 py-2 bg-white/10 hover:bg-white/20 text-white font-bold text-xs rounded-xl border border-white/20 transition-all shrink-0"
                                             >
                                                 Save
                                             </button>
@@ -359,12 +359,12 @@ export function PactWidget() {
                                         {subTasks.map(sub => (
                                             <div key={sub.id} className="flex items-center justify-between gap-2 bg-black/40 p-2.5 rounded-xl border border-white/10">
                                                 {editingSubTaskId === sub.id ? (
-                                                    <div className="flex items-center gap-2 flex-1">
+                                                    <div className="flex items-center gap-2 flex-1 min-w-0">
                                                         <input
                                                             type="text"
                                                             value={editSubTaskText}
                                                             onChange={(e) => setEditSubTaskText(e.target.value)}
-                                                            className="flex-1 bg-black border border-orange-500/40 rounded-lg px-2.5 py-1 text-xs text-white"
+                                                            className="flex-1 min-w-0 bg-black border border-orange-500/40 rounded-lg px-2.5 py-1 text-xs text-white"
                                                             autoFocus
                                                         />
                                                         <button
@@ -374,7 +374,7 @@ export function PactWidget() {
                                                                 }
                                                                 setEditingSubTaskId(null);
                                                             }}
-                                                            className="px-2.5 py-1 bg-emerald-500 text-white font-bold text-xs rounded-lg"
+                                                            className="px-2.5 py-1 bg-emerald-500 text-white font-bold text-xs rounded-lg shrink-0"
                                                         >
                                                             Save
                                                         </button>
@@ -422,12 +422,12 @@ export function PactWidget() {
                                                 value={editAddSubTaskInput}
                                                 onChange={(e) => setEditAddSubTaskInput(e.target.value)}
                                                 placeholder="Add new sub-task step..."
-                                                className="flex-1 bg-black/60 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-orange-500/40"
+                                                className="flex-1 min-w-0 bg-black/60 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-orange-500/40"
                                             />
                                             <button
                                                 type="submit"
                                                 disabled={!editAddSubTaskInput.trim()}
-                                                className="px-3 py-1.5 bg-orange-500/20 hover:bg-orange-500/30 border border-orange-500/30 text-orange-300 font-bold text-xs rounded-xl disabled:opacity-40"
+                                                className="px-3 py-1.5 bg-orange-500/20 hover:bg-orange-500/30 border border-orange-500/30 text-orange-300 font-bold text-xs rounded-xl disabled:opacity-40 shrink-0"
                                             >
                                                 + Sub-Task
                                             </button>
@@ -451,7 +451,7 @@ export function PactWidget() {
                                             </span>
                                         )}
                                     </div>
-                                    <div className="flex flex-wrap gap-2">
+                                    <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
                                         <button
                                             onClick={() => setDeleteCandidateId(null)}
                                             className="px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-bold text-zinc-400 hover:text-white transition-colors"

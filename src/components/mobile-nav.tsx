@@ -69,23 +69,23 @@ export function MobileNav() {
 
     return (
         <>
-            <nav className="md:hidden fixed bottom-4 left-3 right-3 max-w-md mx-auto rounded-full aether-dock z-[60] px-1.5 py-1.5 pb-safe">
-                <div className="flex items-center justify-between gap-1">
+            <nav className="md:hidden fixed bottom-3 left-2.5 right-2.5 max-w-md mx-auto rounded-full aether-dock z-[60] px-1.5 py-1.5">
+                <div className="flex items-center justify-between gap-0.5">
                     {/* Home Button - Fixed */}
                     <Link
                         href="/dashboard"
                         onClick={playClickFeedback}
-                        className={`flex flex-col items-center justify-center flex-1 py-1.5 px-2 rounded-full transition-all duration-200 relative ${
+                        className={`flex flex-col items-center justify-center flex-1 min-w-0 py-1.5 px-1 sm:px-2 rounded-full transition-all duration-200 relative ${
                             isActive('/dashboard')
                                 ? 'aether-switch-thumb text-white'
                                 : 'text-zinc-500 hover:text-zinc-200'
                         }`}
                     >
                         <Home
-                            className="w-[18px] h-[18px] transition-transform"
+                            className="w-[17px] h-[17px] transition-transform shrink-0"
                             strokeWidth={isActive('/dashboard') ? 2.2 : 1.75}
                         />
-                        <span className="text-[8.5px] font-semibold tracking-[0.16em] uppercase mt-0.5 leading-none">
+                        <span className="text-[8px] font-semibold tracking-[0.08em] sm:tracking-[0.14em] uppercase mt-0.5 leading-none truncate max-w-full">
                             Home
                         </span>
                     </Link>
@@ -105,7 +105,7 @@ export function MobileNav() {
                                     key={item.key}
                                     href={item.href}
                                     onClick={playClickFeedback}
-                                    className={`flex flex-col items-center justify-center flex-1 py-1.5 px-2 rounded-full transition-all duration-200 relative ${
+                                    className={`flex flex-col items-center justify-center flex-1 min-w-0 py-1.5 px-1 sm:px-2 rounded-full transition-all duration-200 relative ${
                                         active
                                             ? 'aether-switch-thumb text-white'
                                             : 'text-zinc-500 hover:text-zinc-200'
@@ -113,14 +113,14 @@ export function MobileNav() {
                                 >
                                     <div className="relative">
                                         <Icon
-                                            className="w-[18px] h-[18px] transition-transform"
+                                            className="w-[17px] h-[17px] transition-transform shrink-0"
                                             strokeWidth={active ? 2.2 : 1.75}
                                         />
                                         {showRedDot && (
                                             <div className="absolute -top-0.5 -right-1 w-2 h-2 bg-red-500 rounded-full ring-2 ring-black" />
                                         )}
                                     </div>
-                                    <span className="text-[8.5px] font-semibold tracking-[0.16em] uppercase mt-0.5 leading-none truncate max-w-[54px]">
+                                    <span className="text-[8px] font-semibold tracking-[0.08em] sm:tracking-[0.14em] uppercase mt-0.5 leading-none truncate max-w-full">
                                         {shortLabel}
                                     </span>
                                 </Link>
@@ -134,15 +134,15 @@ export function MobileNav() {
                                     playClickFeedback();
                                     handleAction(item.key);
                                 }}
-                                className="flex flex-col items-center justify-center flex-1 py-1.5 px-2 rounded-full text-zinc-500 hover:text-zinc-200 transition-all duration-200 relative"
+                                className="flex flex-col items-center justify-center flex-1 min-w-0 py-1.5 px-1 sm:px-2 rounded-full text-zinc-500 hover:text-zinc-200 transition-all duration-200 relative"
                             >
                                 <div className="relative">
-                                    <Icon className="w-[18px] h-[18px]" strokeWidth={1.75} />
+                                    <Icon className="w-[17px] h-[17px] shrink-0" strokeWidth={1.75} />
                                     {showRedDot && (
                                         <div className="absolute -top-0.5 -right-1 w-2 h-2 bg-red-500 rounded-full ring-2 ring-black" />
                                     )}
                                 </div>
-                                <span className="text-[8.5px] font-semibold tracking-[0.16em] uppercase mt-0.5 leading-none truncate max-w-[54px]">
+                                <span className="text-[8px] font-semibold tracking-[0.08em] sm:tracking-[0.14em] uppercase mt-0.5 leading-none truncate max-w-full">
                                     {shortLabel}
                                 </span>
                             </button>
@@ -153,13 +153,13 @@ export function MobileNav() {
                     <Link
                         href="/profile"
                         onClick={playClickFeedback}
-                        className={`flex flex-col items-center justify-center flex-1 py-1.5 px-2 rounded-full transition-all duration-200 relative ${
+                        className={`flex flex-col items-center justify-center flex-1 min-w-0 py-1.5 px-1 sm:px-2 rounded-full transition-all duration-200 relative ${
                             isActive('/profile')
                                 ? 'aether-switch-thumb text-white'
                                 : 'text-zinc-500 hover:text-zinc-200'
                         }`}
                     >
-                        <div className={`w-[18px] h-[18px] rounded-full border flex items-center justify-center overflow-hidden transition-all ${isActive('/profile') ? 'border-white' : 'border-white/30'} bg-zinc-900`}>
+                        <div className={`w-[17px] h-[17px] rounded-full border flex items-center justify-center overflow-hidden transition-all shrink-0 ${isActive('/profile') ? 'border-white' : 'border-white/30'} bg-zinc-900`}>
                             {avatarSrc ? (
                                 /* eslint-disable-next-line @next/next/no-img-element */
                                 <img
@@ -174,7 +174,7 @@ export function MobileNav() {
                                 <User className="w-3 h-3 text-white/60" />
                             )}
                         </div>
-                        <span className="text-[8.5px] font-semibold tracking-[0.16em] uppercase mt-0.5 leading-none">
+                        <span className="text-[8px] font-semibold tracking-[0.08em] sm:tracking-[0.14em] uppercase mt-0.5 leading-none truncate max-w-full">
                             Profile
                         </span>
                     </Link>

@@ -659,18 +659,19 @@ export default function ImportTimetablePage() {
 
             <main className="flex-1 p-4 md:p-8 pt-6 md:pt-10 max-w-5xl mx-auto w-full space-y-7 pb-16 relative z-10">
                 {/* Top Pill Bar Navigation & Exit Button */}
-                <div className="flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-1.5 bg-white/10 border border-white/25 p-1 rounded-full backdrop-blur-2xl shadow-lg">
+                <div className="flex items-center justify-between gap-2 sm:gap-4">
+                    <div className="flex items-center gap-1 sm:gap-1.5 bg-white/10 border border-white/25 p-1 rounded-full backdrop-blur-2xl shadow-lg max-w-full overflow-x-auto">
                         <button
                             onClick={() => setActiveTab('SYNTHESIZER')}
-                            className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${activeTab === 'SYNTHESIZER' ? 'bg-white text-black shadow-lg shadow-white/20 font-bold' : 'text-zinc-300 hover:text-white'}`}
+                            className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${activeTab === 'SYNTHESIZER' ? 'bg-white text-black shadow-lg shadow-white/20 font-bold' : 'text-zinc-300 hover:text-white'}`}
                         >
                             <Sparkles className="w-3.5 h-3.5" />
-                            <span>AI Routine Records</span>
+                            <span className="sm:hidden">AI Records</span>
+                            <span className="hidden sm:inline">AI Routine Records</span>
                         </button>
                         <button
                             onClick={() => setActiveTab('HISTORY')}
-                            className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${activeTab === 'HISTORY' ? 'bg-white text-black shadow-lg shadow-white/20 font-bold' : 'text-zinc-300 hover:text-white'}`}
+                            className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${activeTab === 'HISTORY' ? 'bg-white text-black shadow-lg shadow-white/20 font-bold' : 'text-zinc-300 hover:text-white'}`}
                         >
                             <History className="w-3.5 h-3.5" />
                             <span>History ({importLogs.length})</span>
@@ -687,9 +688,9 @@ export default function ImportTimetablePage() {
                 </div>
 
                 {/* Ethereal Hero Banner Card (Reference Image 1 SOMA & Image 2 ReliefMind Aesthetic) */}
-                <div className="relative overflow-hidden rounded-[36px] bg-white/[0.07] border border-white/35 p-7 md:p-9 shadow-[0_25px_80px_rgba(0,0,0,0.65),inset_0_1.5px_3.5px_rgba(255,255,255,0.7)] backdrop-blur-3xl space-y-4">
+                <div className="relative overflow-hidden rounded-[28px] sm:rounded-[36px] bg-white/[0.07] border border-white/35 p-5 md:p-9 shadow-[0_25px_80px_rgba(0,0,0,0.65),inset_0_1.5px_3.5px_rgba(255,255,255,0.7)] backdrop-blur-3xl space-y-4">
                     {/* Inner Diagonal Specular Glass Sheen */}
-                    <div className="absolute inset-0 bg-gradient-to-br from-white/35 via-white/[0.04] to-transparent pointer-events-none rounded-[36px]" />
+                    <div className="absolute inset-0 bg-gradient-to-br from-white/35 via-white/[0.04] to-transparent pointer-events-none rounded-[28px] sm:rounded-[36px]" />
 
                     <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
                         <div className="space-y-2.5 max-w-2xl">
@@ -727,7 +728,7 @@ export default function ImportTimetablePage() {
 
                     {/* Stats Bar (Matching Image 1 Practice Days / Total Time) */}
                     <div className="pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-4 text-xs text-zinc-200 relative z-10 font-sans">
-                        <div className="flex flex-wrap items-center gap-6">
+                        <div className="flex flex-wrap items-center gap-3 sm:gap-6">
                             <div className="flex items-center gap-2">
                                 <span className="text-zinc-400">Target Timeframe:</span>
                                 <span className="font-semibold text-white px-2.5 py-0.5 rounded-full bg-white/10 border border-white/20">{formatCompactDuration(parsedData?.duration)}</span>
@@ -1028,9 +1029,9 @@ export default function ImportTimetablePage() {
                         {step === 'PREVIEW' && parsedData && (
                             <div className="space-y-6">
                                 {/* Title & Progressive Workload Phases Card */}
-                                <div className="bg-white/[0.07] border border-white/35 rounded-[36px] p-7 backdrop-blur-3xl space-y-4 shadow-[0_20px_70px_rgba(0,0,0,0.6),inset_0_1.5px_3px_rgba(255,255,255,0.6)]">
+                                <div className="bg-white/[0.07] border border-white/35 rounded-[28px] sm:rounded-[36px] p-5 sm:p-7 backdrop-blur-3xl space-y-4 shadow-[0_20px_70px_rgba(0,0,0,0.6),inset_0_1.5px_3px_rgba(255,255,255,0.6)]">
                                     <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/15">
-                                        <div className="flex-1 min-w-[240px]">
+                                        <div className="flex-1 min-w-0 w-full">
                                             <span className="text-xs font-mono uppercase tracking-wider text-rose-300 font-semibold flex items-center gap-1.5">
                                                 <Edit3 className="w-3.5 h-3.5" /> Routine Title (Editable)
                                             </span>
@@ -1102,17 +1103,17 @@ export default function ImportTimetablePage() {
                                             </div>
 
                                             {/* Calendar Date Picker Bar */}
-                                            <div className="flex items-center justify-between gap-2 bg-white/10 border border-white/20 p-2 rounded-2xl backdrop-blur-xl">
+                                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white/10 border border-white/20 p-2.5 sm:p-2 rounded-2xl backdrop-blur-xl">
                                                 <div className="flex items-center gap-1.5 text-xs text-rose-300 font-semibold">
                                                     <Calendar className="w-4 h-4 text-rose-400 shrink-0" />
                                                     <span>Preview Calendar Date:</span>
                                                 </div>
-                                                <div className="flex items-center gap-1">
+                                                <div className="flex items-center justify-between sm:justify-end gap-1 w-full sm:w-auto">
                                                     <input
                                                         type="date"
                                                         value={previewFilterDate || ''}
                                                         onChange={(e) => setPreviewFilterDate(e.target.value || null)}
-                                                        className="bg-black/50 border border-white/20 rounded-xl px-2 py-1 text-[11px] text-white font-mono focus:outline-none focus:border-rose-400"
+                                                        className="flex-1 sm:flex-initial min-w-0 bg-black/50 border border-white/20 rounded-xl px-2 py-1 text-[11px] text-white font-mono focus:outline-none focus:border-rose-400"
                                                     />
                                                     {previewFilterDate && (
                                                         <button

@@ -202,7 +202,7 @@ export default function ProfilePage() {
                     </div>
 
                     {/* Hairline-Separated Metrics Grid */}
-                    <div className={`grid grid-cols-4 gap-2 py-4 border-y text-center ${isSilver ? 'border-zinc-900/15' : 'border-white/[0.08]'}`}>
+                    <div className={`grid grid-cols-2 sm:grid-cols-4 gap-y-4 gap-x-2 py-4 border-y text-center ${isSilver ? 'border-zinc-900/15' : 'border-white/[0.08]'}`}>
                         <div>
                             <div className="text-lg md:text-xl font-semibold tabular-nums">{totalEntries}</div>
                             <div className={`text-[9px] uppercase tracking-[0.18em] mt-0.5 ${isSilver ? 'text-zinc-600' : 'text-zinc-500'}`}>Entries</div>
@@ -235,8 +235,8 @@ export default function ProfilePage() {
                 </div>
 
                 {/* Tactile Controls Row: BLACK | SILVER Toggle + Action Pills */}
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="aether-switch-track rounded-full p-1 flex items-center gap-1">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div className="aether-switch-track rounded-full p-1 flex items-center gap-1 self-start sm:self-auto">
                         <button
                             onClick={() => setCardFinish('black')}
                             className={`px-3.5 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-[0.18em] transition-all ${
@@ -255,7 +255,7 @@ export default function ProfilePage() {
                         </button>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <button
                             onClick={() => setIsEditProfileOpen(true)}
                             className="px-4 py-2 rounded-full aether-pill text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-200 hover:text-white"

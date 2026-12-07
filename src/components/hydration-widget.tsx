@@ -146,13 +146,13 @@ export function HydrationWidget() {
                 </div>
 
                 {/* Controls - Revised UX */}
-                <div className="flex flex-col gap-3 items-center md:items-end">
+                <div className="flex flex-col gap-3 w-full md:w-auto items-stretch md:items-end">
 
                     {/* Quick Presets */}
-                    <div className="flex gap-2">
+                    <div className="grid grid-cols-3 sm:flex gap-2 w-full sm:w-auto">
                         <button
                             onClick={() => handleDrink(2000)}
-                            className="aether-pill border-blue-500/20 hover:border-blue-400/40 rounded-full px-3.5 py-2 flex items-center gap-1.5 group/btn"
+                            className="aether-pill border-blue-500/20 hover:border-blue-400/40 rounded-full px-3 sm:px-3.5 py-2 flex items-center justify-center gap-1.5 group/btn"
                             title="Bottle (2L)"
                         >
                             <CupSoda className="w-3.5 h-3.5 text-blue-400 group-hover/btn:text-blue-300" />
@@ -160,7 +160,7 @@ export function HydrationWidget() {
                         </button>
                         <button
                             onClick={() => handleDrink(3000)}
-                            className="aether-pill border-blue-500/20 hover:border-blue-400/40 rounded-full px-3.5 py-2 flex items-center gap-1.5 group/btn"
+                            className="aether-pill border-blue-500/20 hover:border-blue-400/40 rounded-full px-3 sm:px-3.5 py-2 flex items-center justify-center gap-1.5 group/btn"
                             title="Jug (3L)"
                         >
                             <Milk className="w-3.5 h-3.5 text-blue-400 group-hover/btn:text-blue-300" />
@@ -168,7 +168,7 @@ export function HydrationWidget() {
                         </button>
                         <button
                             onClick={() => handleDrink(3500)}
-                            className="aether-pill border-blue-500/20 hover:border-blue-400/40 rounded-full px-3.5 py-2 flex items-center gap-1.5 group/btn"
+                            className="aether-pill border-blue-500/20 hover:border-blue-400/40 rounded-full px-3 sm:px-3.5 py-2 flex items-center justify-center gap-1.5 group/btn"
                             title="Daily Goal (3.5L)"
                         >
                             <Wine className="w-3.5 h-3.5 text-blue-400 group-hover/btn:text-blue-300" />
@@ -177,30 +177,32 @@ export function HydrationWidget() {
                     </div>
 
                     {/* Manual Custom Amount */}
-                    <div className="flex items-center gap-1.5 aether-switch-track p-1 rounded-full">
-                        <button
-                            onClick={() => setAmount(Math.max(100, amount - 100))}
-                            className="w-8 h-8 rounded-full bg-white/[0.04] hover:bg-blue-500/20 text-blue-400 flex items-center justify-center transition-colors"
-                        >
-                            <Minus className="w-3 h-3" />
-                        </button>
-                        <input
-                            type="number"
-                            value={amount}
-                            onChange={(e) => setAmount(parseInt(e.target.value) || 0)}
-                            className="w-14 bg-transparent text-center font-mono font-semibold text-white text-xs focus:outline-none"
-                        />
-                        <span className="text-[10px] font-mono text-blue-400/60 -ml-2 mr-1.5">ML</span>
-                        <button
-                            onClick={() => setAmount(Math.min(5000, amount + 100))}
-                            className="w-8 h-8 rounded-full bg-white/[0.04] hover:bg-blue-500/20 text-blue-400 flex items-center justify-center transition-colors"
-                        >
-                            <Plus className="w-3 h-3" />
-                        </button>
+                    <div className="flex items-center justify-between sm:justify-start gap-1.5 aether-switch-track p-1 rounded-full w-full sm:w-auto">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                            <button
+                                onClick={() => setAmount(Math.max(100, amount - 100))}
+                                className="w-8 h-8 rounded-full bg-white/[0.04] hover:bg-blue-500/20 text-blue-400 flex items-center justify-center transition-colors shrink-0"
+                            >
+                                <Minus className="w-3 h-3" />
+                            </button>
+                            <input
+                                type="number"
+                                value={amount}
+                                onChange={(e) => setAmount(parseInt(e.target.value) || 0)}
+                                className="w-12 sm:w-14 min-w-0 bg-transparent text-center font-mono font-semibold text-white text-xs focus:outline-none"
+                            />
+                            <span className="text-[10px] font-mono text-blue-400/60 -ml-2 mr-1">ML</span>
+                            <button
+                                onClick={() => setAmount(Math.min(5000, amount + 100))}
+                                className="w-8 h-8 rounded-full bg-white/[0.04] hover:bg-blue-500/20 text-blue-400 flex items-center justify-center transition-colors shrink-0"
+                            >
+                                <Plus className="w-3 h-3" />
+                            </button>
+                        </div>
 
                         <button
                             onClick={() => handleDrink(amount)}
-                            className="h-8 px-4 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-full shadow-lg shadow-blue-600/20 transition-all active:scale-95 flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em]"
+                            className="h-8 px-3 sm:px-4 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-full shadow-lg shadow-blue-600/20 transition-all active:scale-95 flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] shrink-0"
                         >
                             Add
                         </button>

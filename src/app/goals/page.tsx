@@ -49,7 +49,7 @@ export default function GoalsPage() {
     const isLight = theme === 'light';
 
     return (
-        <div className={`min-h-screen pt-24 pb-20 px-4 md:px-8 max-w-7xl mx-auto transition-colors duration-500 ${isLight ? 'text-zinc-900 bg-zinc-50' : 'text-white bg-black'}`}>
+        <div className={`min-h-screen pt-24 pb-28 md:pb-20 px-4 md:px-8 max-w-7xl mx-auto transition-colors duration-500 ${isLight ? 'text-zinc-900 bg-zinc-50' : 'text-white bg-black'}`}>
             
             {/* Header Section */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-12 gap-6 relative z-10">
@@ -61,14 +61,14 @@ export default function GoalsPage() {
                     </h1>
                 </div>
 
-                <div className="flex items-center gap-3 w-full md:w-auto">
+                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3 w-full md:w-auto">
                     <Link
                         href="/achievements"
-                        className={`flex items-center justify-center gap-2 px-4 sm:px-5 py-3 rounded-full font-bold transition-all border ${isLight ? 'bg-amber-50 border-amber-200 hover:bg-amber-100 text-amber-800' : 'bg-amber-500/10 border-amber-500/20 hover:bg-amber-500/20 text-amber-400'}`}
+                        className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-full font-bold transition-all border text-xs sm:text-sm ${isLight ? 'bg-amber-50 border-amber-200 hover:bg-amber-100 text-amber-800' : 'bg-amber-500/10 border-amber-500/20 hover:bg-amber-500/20 text-amber-400'}`}
                         title="Achievements"
                     >
-                        <Trophy className="w-4 h-4 text-amber-500" />
-                        <span className="text-sm">Achievements</span>
+                        <Trophy className="w-4 h-4 text-amber-500 shrink-0" />
+                        <span>Achievements</span>
                     </Link>
 
                     {pendingAll.length > 0 && (
@@ -79,10 +79,10 @@ export default function GoalsPage() {
                                 setIsDownloading(false);
                             }}
                             disabled={isDownloading}
-                            className={`flex items-center justify-center gap-2 px-4 sm:px-6 py-3 rounded-full font-bold transition-all border ${isLight ? 'bg-white border-zinc-200 hover:bg-zinc-50 text-black shadow-lg' : 'bg-zinc-900/50 border-white/10 hover:bg-white/5 text-white'} ${isDownloading ? 'opacity-50 cursor-wait' : ''}`}
+                            className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 sm:px-6 py-2.5 sm:py-3 rounded-full font-bold transition-all border text-xs sm:text-sm ${isLight ? 'bg-white border-zinc-200 hover:bg-zinc-50 text-black shadow-lg' : 'bg-zinc-900/50 border-white/10 hover:bg-white/5 text-white'} ${isDownloading ? 'opacity-50 cursor-wait' : ''}`}
                         >
-                            <Download className={`w-4 h-4 ${isDownloading ? 'animate-bounce text-blue-500' : ''}`} />
-                            {isDownloading ? 'Downloading...' : 'Download Goals'}
+                            <Download className={`w-4 h-4 shrink-0 ${isDownloading ? 'animate-bounce text-blue-500' : ''}`} />
+                            <span>{isDownloading ? 'Downloading...' : 'Download Goals'}</span>
                         </button>
                     )}
                 </div>

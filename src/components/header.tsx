@@ -114,10 +114,10 @@ export function Header() {
 
   return (
     <>
-      <header className={`${isHome ? 'flex' : 'hidden md:flex'} items-center justify-between px-4 md:px-8 py-3.5 border-b border-white/[0.07] bg-black/80 backdrop-blur-2xl fixed top-0 w-full z-50 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] transform-gpu ${isVisible ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0'}`}>
-        <div className="flex items-center gap-3 relative group cursor-pointer">
+      <header className={`${isHome ? 'flex' : 'hidden md:flex'} items-center justify-between gap-2 px-3.5 sm:px-6 md:px-8 py-3 md:py-3.5 border-b border-white/[0.07] bg-black/80 backdrop-blur-2xl fixed top-0 inset-x-0 z-50 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] transform-gpu ${isVisible ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0'}`}>
+        <div className="flex items-center gap-3 relative group cursor-pointer min-w-0 shrink">
           <Link href="/dashboard" className="relative flex items-center gap-3">
-            <span className="text-lg md:text-2xl font-light tracking-[0.38em] text-white/95 hover:text-white transition-all duration-500 uppercase">
+            <span className="text-base sm:text-lg md:text-2xl font-light tracking-[0.26em] sm:tracking-[0.38em] text-white/95 hover:text-white transition-all duration-500 uppercase">
               GYRAL
             </span>
           </Link>
@@ -129,9 +129,9 @@ export function Header() {
           </span>
         </div>
 
-        <div className="flex items-center gap-2.5 md:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 md:gap-3 shrink-0">
           {/* Streak Indicator - Obsidian Glass Pill */}
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full aether-pill relative group cursor-help">
+          <div className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full aether-pill relative group cursor-help">
             <Flame
               className={`w-3.5 h-3.5 md:w-4 md:h-4 transition-all duration-500 ${getFlameColor()} ${getFlameAnimation()}`}
               fill={currentStreak > 0 ? "currentColor" : "none"}
@@ -152,18 +152,18 @@ export function Header() {
           {/* Nox Balance Indicator - Obsidian Glass Pill with Amber Accent */}
           <div 
             onClick={() => router.push('/bank')}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full aether-pill border-amber-500/20 hover:border-amber-400/40 cursor-pointer group select-none"
+            className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full aether-pill border-amber-500/20 hover:border-amber-400/40 cursor-pointer group select-none"
             title="Nox Balance (Iron Bank)"
           >
             <Coins className="w-3.5 h-3.5 text-amber-400" />
             <span className="text-xs md:text-sm font-semibold font-mono tabular-nums text-amber-400">
-              {noxBalance} <span className="text-[10px] tracking-[0.15em] uppercase text-amber-400/75">Nox</span>
+              {noxBalance} <span className="hidden xs:inline text-[10px] tracking-[0.15em] uppercase text-amber-400/75">Nox</span>
             </span>
           </div>
 
           {/* Universal Circular Glass Menu Button */}
           <button
-            className={`w-10 h-10 rounded-full aether-pill flex items-center justify-center text-zinc-300 hover:text-white relative ${currentFaction ? 'p-1' : ''}`}
+            className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full aether-pill flex items-center justify-center text-zinc-300 hover:text-white relative shrink-0 ${currentFaction ? 'p-1' : ''}`}
             onClick={() => {
               const defaultNavKeys: NavItemKey[] = ['world', 'bank', 'goals'];
               const activeNavKeys = (navPreferences && navPreferences.length > 0) ? navPreferences : defaultNavKeys;
